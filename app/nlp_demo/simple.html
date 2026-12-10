@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Can I take this course?</title>
 <meta name="claude:search" content="Course eligibility checker demo: choose a sample student transcript or edit your own, pick a UMD course, and see whether the student can register. The catalog's prerequisite sentence is highlighted as the model reads it, with each course marked met or missing, next to the formula a small fine-tuned language model parsed it into.">
@@ -63,7 +65,7 @@ h2 .n{font:600 15px/1 var(--serif);color:var(--muted)}
 .tr td.t{font-family:var(--sans);font-size:13px;color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:0;width:100%}
 .tr td.cr{color:var(--muted);text-align:right}
 .tr tr.term td{font:600 12.5px/1 var(--sans);color:var(--muted)}
-.tr select{border:1px solid transparent;border-radius:4px;padding:3px 2px;background:transparent;font:600 13.5px var(--mono);width:5.6em}
+.tr select{border:1px solid var(--rule);border-radius:4px;padding:3px 2px;background-color:#fff;font:600 13.5px var(--mono);width:5.6em}
 .tr select:hover{border-color:var(--rule);background:#fff}
 .x{border:0;background:none;color:var(--muted);font-size:17px;padding:0 4px;line-height:1}
 .x:hover{color:var(--unmet)}
@@ -189,6 +191,14 @@ mark[data-s]:after{font:700 12px/1 var(--sans);margin-left:3px;vertical-align:2p
 
 .note{font-size:13.5px;color:var(--muted);margin-top:28px;max-width:80ch}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+/* keep form controls light even when the browser or an extension prefers dark */
+input,select,textarea{background-color:#fff;color:#1c2230;color-scheme:light}
+select option{background:#fff;color:#1c2230}
+input::placeholder{color:#6c7484;opacity:1}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:0;border:1.5px solid #8a93a3;border-radius:3px;background:#fff;display:inline-grid;place-content:center;flex:none;cursor:pointer}
+input[type=checkbox]:checked{background:#1c2230;border-color:#1c2230}
+input[type=checkbox]:checked:after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 </style>
 </head>
 <body>

@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="color-scheme" content="light">
+<meta name="darkreader-lock">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Can I take this course?</title>
 <meta name="claude:search" content="Course eligibility checker demo: choose a sample student transcript or edit your own, pick a UMD course, and see whether the student can register. Behind the result it shows the catalog prerequisite sentence, the formula a small fine-tuned language model parsed it into, and a plain-English checklist of what is met and missing.">
@@ -124,6 +126,14 @@ i.yes{background:var(--okbg);color:var(--ok)} i.no{background:var(--soft);color:
 .tally{font-size:14px;font-weight:700}
 :focus-visible{outline:3px solid #2563eb;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.cur,.verdict.w .ic{animation:none}}
+
+/* keep form controls light even when the browser or an extension prefers dark */
+input,select,textarea{background-color:#fff;color:#1c2230;color-scheme:light}
+select option{background:#fff;color:#1c2230}
+input::placeholder{color:#6c7484;opacity:1}
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:16px;height:16px;margin:0;border:1.5px solid #8a93a3;border-radius:3px;background:#fff;display:inline-grid;place-content:center;flex:none;cursor:pointer}
+input[type=checkbox]:checked{background:#1c2230;border-color:#1c2230}
+input[type=checkbox]:checked:after{content:"";width:8px;height:4px;border:2px solid #fff;border-top:0;border-right:0;transform:translateY(-1px) rotate(-45deg)}
 </style>
 </head>
 <body>
