@@ -7,6 +7,7 @@
 <meta name="claude:search" content="Interactive walkthrough of a course-prerequisite parser that turns catalog sentences into logic formulas. Pick a sentence and compare a rule parser with few-shot, LoRA and grammar-constrained LLM outputs, check a transcript, replay constrained decoding, and explore learning curves and error cases. Clean light layout with formula trees, charts and verdict badges.">
 <style>
 :root{
+  color-scheme:light;
   --bg:#f5f4ef; --card:#ffffff; --ink:#18202f; --ink2:#3b4457; --muted:#6b7385; --line:#e3e1d8; --soft:#efede6;
   --accent:#c8102e; --accent2:#f2b705;
   --rules:#475569; --fewshot:#c2410c; --lora:#1d4ed8; --lora_cd:#7c3aed; --gold:#0f766e;
@@ -46,8 +47,8 @@ h3{font-size:16px;margin:0 0 8px}
 .eyebrow{text-transform:uppercase;letter-spacing:.12em;font-size:11.5px;font-weight:800;color:var(--accent)}
 .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
 .grid{display:grid;gap:16px}
-.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
-@media(max-width:1100px){.g4{grid-template-columns:1fr 1fr}.g3{grid-template-columns:1fr}.g2{grid-template-columns:1fr}}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:repeat(3,minmax(0,1fr))}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1100px){.g4{grid-template-columns:repeat(2,minmax(0,1fr))}.g3{grid-template-columns:minmax(0,1fr)}.g2{grid-template-columns:minmax(0,1fr)}}
 .muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
 .pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;background:var(--soft);color:var(--ink2);white-space:nowrap}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 12px;font-weight:600;color:var(--ink)}
@@ -223,8 +224,8 @@ svg text{font-family:var(--sans)}
 .li .vd i{width:20px;height:8px;border-radius:3px;display:inline-block}
 i.eq{background:var(--ok)} i.neq{background:var(--bad)} i.invalid{background:#f59e0b} i.undecided,i.missing{background:#cbd5e1}
 .kbd{font-family:var(--mono);font-size:11px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff;color:var(--muted)}
-.hero{display:grid;grid-template-columns:1.15fr .85fr;gap:22px;align-items:stretch}
-@media(max-width:1100px){.hero{grid-template-columns:1fr}}
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:22px;align-items:stretch}
+@media(max-width:1100px){.hero{grid-template-columns:minmax(0,1fr)}}
 .pipe{display:flex;align-items:stretch;gap:0;margin:14px 0}
 .pipe .pp{flex:1;padding:12px;border:1.5px solid var(--line);background:#fff;text-align:center;font-weight:700;font-size:13.5px;position:relative}
 .pipe .pp:first-child{border-radius:12px 0 0 12px}.pipe .pp:last-child{border-radius:0 12px 12px 0}
@@ -232,6 +233,52 @@ i.eq{background:var(--ok)} i.neq{background:var(--bad)} i.invalid{background:#f5
 .pipe .pp small{display:block;font-weight:600;color:var(--muted);font-size:11.5px}
 .note{border-left:4px solid var(--accent2);background:var(--warnbg);padding:9px 12px;border-radius:0 10px 10px 0;font-size:13.5px}
 .foot{margin-top:28px;color:var(--muted);font-size:12.5px}
+/* guidance */
+#hint{max-width:1440px;margin:12px auto 0;padding:0 22px}
+#hint .in{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:14px;padding:12px 16px;font-size:14px}
+#hint .in b{color:var(--accent2)}
+#hint .in .kbd{background:#2a3346;color:#fff;border-color:#4b5567}
+#hint .in>span{flex:1 1 420px}
+#hint button{margin-left:auto;background:#fff;color:var(--ink);border:0;border-radius:9px;padding:6px 12px;font-weight:700}
+.pager{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+.pager .btn{padding:10px 16px;font-size:15px}
+.pager .mid{color:var(--muted);font-size:13px;text-align:center}
+.tip{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;background:var(--soft);color:var(--muted);font-size:11px;font-weight:800;cursor:help;vertical-align:1px;margin-left:3px}
+.gloss{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px 18px;font-size:13.5px}
+.gloss b{display:block}
+.helpline{font-size:13px;color:var(--ink2);background:#faf9f5;border:1px dashed var(--line);border-radius:10px;padding:8px 11px;margin:8px 0}
+#pickBtn:after{content:" ▾";color:var(--muted)}
+#modal .foot2{padding:8px 14px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+.twocol{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+.twocol.r{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.twocol.h{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr)}
+@media(max-width:1000px){
+  #bar{flex-wrap:wrap;gap:8px 12px;padding:8px 14px}
+  #nav{order:3;flex:1 0 100%;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  #nav::-webkit-scrollbar{display:none}
+  #nav button{flex:none}
+  #picker{margin-left:auto}
+  .twocol,.twocol.r,.twocol.h{grid-template-columns:minmax(0,1fr)}
+  main{padding:16px 14px 60px}
+}
+@media(max-width:600px){
+  h1{font-size:32px} h2{font-size:23px} .lede{font-size:15.5px}
+  .sent{font-size:18px} .sent.small{font-size:15.5px}
+  #pickBtn{max-width:56vw}
+  .g4,.g3,.g2{grid-template-columns:minmax(0,1fr)}
+  .trow{grid-template-columns:minmax(0,1fr);gap:6px}
+  .trow>div:nth-child(2){display:none}
+  .seg button{padding:7px 8px}
+  .li{grid-template-columns:56px minmax(0,1fr) 70px}.li>span.muted{display:none}
+  .pipe{flex-wrap:wrap}.pipe .pp{flex:1 0 45%;border-radius:10px!important;border:1.5px solid var(--line)!important;margin:2px}
+  .mx{grid-template-columns:80px 1fr 1fr}
+  .kpi .v{font-size:27px}
+  #hint .in{font-size:13px}
+  .strip{grid-template-columns:repeat(2,1fr)}
+  .other5{grid-template-columns:minmax(0,1fr)!important}
+}
+.seg{flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -240,15 +287,17 @@ i.eq{background:var(--ok)} i.neq{background:var(--bad)} i.invalid{background:#f5
   <nav id="nav"></nav>
   <div id="picker">
     <button id="prevS" title="Previous sentence ( [ )">‹</button>
-    <button id="pickBtn" title="Pick a sentence ( / )"></button>
+    <button id="pickBtn" title="Choose another sentence (shortcut: /)"></button>
     <button id="nextS" title="Next sentence ( ] )">›</button>
   </div>
 </div></div>
+<div id="hint"></div>
 <main id="main"></main>
 <div id="modal"><div class="box">
   <input id="q" placeholder="Search 280 dev + test sentences by id, course or words…" autocomplete="off">
   <div id="filters"></div>
   <div id="list"></div>
+  <div class="foot2">Type to search · ↑ ↓ to move · Enter to open · Esc to close. Coloured bars = Rules · Few-shot · LoRA · LoRA + grammar (green right, red wrong, amber invalid).</div>
 </div></div>
 <script>const DATA=/*__DATA__*/null;</script>
 <script>
@@ -388,7 +437,8 @@ function renderTree(formula, opt={}){
   }
   return html;
 }
-function verdictHTML(v, rew){ return `<span class="verdict ${v}">${VICON[v]} ${VLABEL[v]}${v==="eq"&&rew?" <span style='font-weight:600'>(worded differently)</span>":""}</span>`; }
+const VTIP = {eq:"Logically equivalent to the human label: no transcript can tell them apart.", neq:"Parses, but means something different: some student would get a different answer.", invalid:"Not a well-formed formula, so it cannot be checked at all.", undecided:"The equivalence check timed out.", missing:"The system produced nothing."};
+function verdictHTML(v, rew){ return `<span class="verdict ${v}" title="${VTIP[v]}">${VICON[v]} ${VLABEL[v]}${v==="eq"&&rew?" <span style='font-weight:600'>(worded differently)</span>":""}</span>`; }
 function transcriptChips(t){
   const out=[];
   for(const [c,g] of Object.entries(t.courses)) out.push(`<span class="tchip" title="${esc(TITLES[c]||"")}">${c} · ${g}</span>`);
@@ -440,6 +490,7 @@ const CHAPTERS = [
   {id:"hybrid",  name:"Hybrid"},
   {id:"errors",  name:"Errors"},
 ];
+const CH_DESC = ["What the task is","How a parser sees the words","Rules vs my three LLM systems","Check a student against each formula","How the grammar blocks invalid output","Learning curve and model comparison","Combining rules and LoRA","What goes wrong, and why"];
 const S = { ch:0, id:"S0123", step:3, t:null, dec:{i:0,timer:null}, hybSplit:"test", hybCell:null, filter:"showcase" };
 function row(){ return BY[S.id]; }
 function setSentence(id, ch){
@@ -449,7 +500,7 @@ function setSentence(id, ch){
 }
 function setChapter(i){ S.ch=Math.max(0,Math.min(CHAPTERS.length-1,i)); stopDecode(); location.hash=`${CHAPTERS[S.ch].id}/${S.id}`; render(); window.scrollTo({top:0}); }
 function buildNav(){
-  $("#nav").innerHTML = CHAPTERS.map((c,i)=>`<button data-i="${i}"><span class="n">${i}</span>${c.name}</button>`).join("");
+  $("#nav").innerHTML = CHAPTERS.map((c,i)=>`<button data-i="${i}" title="${CH_DESC[i]}"><span class="n">${i}</span>${c.name}</button>`).join("");
   $("#nav").onclick = e => { const b=e.target.closest("button"); if(b) setChapter(+b.dataset.i); };
 }
 function render(){
@@ -459,6 +510,20 @@ function render(){
   const m=$("#main"); m.innerHTML="";
   const sec=h(`<section class="ch on"></section>`); m.appendChild(sec);
   RENDER[CHAPTERS[S.ch].id](sec, r);
+  const prev=S.ch>0?CHAPTERS[S.ch-1]:null, next=S.ch<CHAPTERS.length-1?CHAPTERS[S.ch+1]:null;
+  sec.appendChild(h(`<div class="pager">
+    ${prev?`<button class="btn" data-go="${S.ch-1}">← ${S.ch-1} · ${prev.name}</button>`:"<span></span>"}
+    <span class="mid">Chapter ${S.ch} of ${CHAPTERS.length-1}<br>sentence ${r.id} stays selected across chapters</span>
+    ${next?`<button class="btn pri" data-go="${S.ch+1}">${S.ch+1} · ${next.name} →</button>`:`<button class="btn pri" data-go="0">Back to the start</button>`}
+  </div>`));
+  drawHint();
+}
+let hintOff=false; try{ hintOff=localStorage.getItem("nlpdemo-hint")==="off"; }catch(e){}
+function drawHint(){
+  const el=$("#hint");
+  if(hintOff){ el.innerHTML=""; return; }
+  el.innerHTML=`<div class="in"><span><b>How to use:</b> pick a sentence with the box at the top right (or press <span class="kbd">/</span>). It stays selected while you move through the chapters with the tabs, the buttons at the bottom, or <span class="kbd">←</span> <span class="kbd">→</span>. Hover over tokens, badges and verdicts for short explanations.</span><button id="hintX">Got it</button></div>`;
+  $("#hintX").onclick=()=>{ hintOff=true; try{ localStorage.setItem("nlpdemo-hint","off"); }catch(e){} drawHint(); };
 }
 function sentHeader(r, mode="tokens", small){
   const v = MAIN4.map(k=>`<i class="${r.sys[k].v}" title="${SYS[k].short}: ${VLABEL[r.sys[k].v]}" style="width:22px;height:8px;border-radius:3px;display:inline-block"></i>`).join("");
@@ -520,7 +585,17 @@ RENDER.intro = (el, r) => {
       </div>
     </div>
   </div>
-  <h3 style="margin:24px 0 10px">Good sentences to show</h3>
+  <div class="card" style="margin-top:16px"><h3>Words used on this page</h3><div class="gloss">
+    <div><b>Formula</b>The machine-checkable version of a sentence, e.g. <code>OR(COURSE(MATH140), COURSE(MATH141))</code>.</div>
+    <div><b>Gold label</b>The formula a person on the team wrote for the sentence. Every system is graded against it.</div>
+    <div><b>Equivalent</b>Means the same thing as gold for every possible student, even if written differently.</div>
+    <div><b>Rule parser</b>Hand-written patterns (regexes and 24 rules). No machine learning. Our baseline.</div>
+    <div><b>Few-shot</b>The language model, unchanged, shown 8 similar solved examples in its prompt.</div>
+    <div><b>LoRA</b>Fine-tuning: a small set of extra weights trained on our 259 labelled sentences.</div>
+    <div><b>Constrained decoding</b>While the model writes, a grammar blocks any next word that would make the formula invalid.</div>
+    <div><b>N, seed</b>N = how many training sentences. Seed = a run's random start; we train 3 seeds to see how stable results are.</div>
+  </div></div>
+  <h3 style="margin:24px 0 10px">Good sentences to show <span class="small muted" style="font-weight:500">(click one to open it)</span></h3>
   <div class="grid g3">${SHOWCASE.map(([id,txt])=>{ const x=BY[id]; return `<div class="card err" data-jump="${id}" data-ch="2">
      <div class="row" style="margin-bottom:6px"><span class="pill">${id}</span><span class="pill">${x.course}</span><span class="sp"></span>${MAIN4.map(k=>`<i class="${x.sys[k].v}" style="width:18px;height:7px;border-radius:3px;display:inline-block" title="${SYS[k].short}"></i>`).join(" ")}</div>
      <div class="small" style="font-weight:600;margin-bottom:6px">${esc(x.text.length>120?x.text.slice(0,120)+"…":x.text)}</div>
@@ -640,12 +715,13 @@ RENDER.compare = (el, r) => {
   <p class="lede">The same sentence through the rule parser and my three LLM systems on Qwen2.5-Coder-1.5B. Each verdict is a SymPy equivalence proof against the gold formula.
   When a system is wrong, we show a concrete student it would misjudge. Leaves with a <span style="outline:2px dashed var(--bad);outline-offset:1px;border-radius:4px;padding:0 3px">dashed red outline</span> are not in the gold formula.</p>
   ${sentHeader(r,"tokens")}
+  <div class="helpline">How to read this: the teal box is the correct answer. Below it, one column per system: its formula, the same formula drawn as a tree, and a green / red verdict. Red columns include a student who would get the wrong answer; click the button there to try that student in the Checker.</div>
   <div class="card sys gold" style="margin-top:16px"><div class="row"><div class="sysname"><span class="dot" style="background:var(--gold)"></span>Gold label</div><span class="sp"></span>
     <span class="tiny muted">${r.amb?"Flagged ambiguous by the annotator. ":""}Hybrid router would use <b>${r.hyb.pick==="lora"?"LoRA":"rules"}</b> here (${r.hyb.ok?"correct":"wrong"}).</span></div>
     <div class="grid g2" style="align-items:start"><div class="formula">${fmtFormula(r.gold)}</div><div>${renderTree(r.gold)}</div></div></div>
   <div class="grid g4" style="margin-top:16px;align-items:start">${MAIN4.map(k=>sysCard(r,k)).join("")}</div>
   <div class="card" style="margin-top:16px"><h3>Other models on this sentence (N = 259, seed 0)</h3>
-    <div class="grid" style="grid-template-columns:repeat(5,1fr);gap:8px">${other.map(([k,n])=>{const e=r.sys[k]; return e?`<div class="how"><div class="row"><b>${n}</b><span class="sp"></span><i class="${e.v}" style="width:14px;height:14px;border-radius:50%;display:inline-block"></i></div><div class="formula" style="margin-top:5px;font-size:11px">${fmtFormula(e.pred)}</div></div>`:"";}).join("")}</div></div>
+    <div class="grid other5" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">${other.map(([k,n])=>{const e=r.sys[k]; return e?`<div class="how"><div class="row"><b>${n}</b><span class="sp"></span><i class="${e.v}" style="width:14px;height:14px;border-radius:50%;display:inline-block"></i></div><div class="formula" style="margin-top:5px;font-size:11px">${fmtFormula(e.pred)}</div></div>`:"";}).join("")}</div></div>
   <div id="promptBox"></div>`;
   el.querySelectorAll("[data-ce]").forEach(b=>b.onclick=()=>{ const k=MAIN4.find(x=>SYS[x].short===b.dataset.ce); S.t=JSON.parse(JSON.stringify(r.sys[k].ce.t)); S.ch=3; location.hash=`check/${r.id}`; render(); window.scrollTo({top:0}); });
   const pb=$("[data-prompt]",el); if(pb) pb.onclick=()=>{
@@ -688,9 +764,10 @@ RENDER.check = (el, r) => {
   <p class="lede">This is why the formula matters: once parsed, the requirement can be checked automatically. Build a transcript and watch each system's formula decide.
   A wrong parse is not an abstract error; it is a student told the wrong thing.</p>
   ${sentHeader(r,"plain",true)}
-  <div class="grid" style="grid-template-columns:1fr 1.25fr;margin-top:16px;align-items:start">
+  <div class="twocol" style="margin-top:16px">
     <div class="card">
       <div class="row"><h3 style="margin:0">Transcript</h3><span class="sp"></span><button class="btn" id="clr">Clear</button><button class="btn" id="allA">All A</button></div>
+      <div class="helpline">For each course pick the grade the student got: <b>—</b> not taken, <b>F</b> failed, a letter = passed with that grade, <b>taking</b> = enrolled this term. Toggle any other conditions below. Verdicts on the right update instantly.</div>
       <div class="row" style="margin:10px 0 4px;gap:6px">${MAIN4.filter(k=>r.sys[k].ce).map(k=>`<button class="btn" data-load="${k}" style="font-size:12.5px;border-color:${SYS[k].color}">Student that breaks ${SYS[k].short}</button>`).join("")||'<span class="small muted">Every system is equivalent to gold here, so no transcript can separate them.</span>'}</div>
       <div style="margin-top:8px">
       ${[...A.courses.keys()].sort().map(c=>`<div class="trow"><div><b>${c}</b><div class="tt">${esc(TITLES[c]||"")}</div></div><div></div>${segFor(c)}</div>`).join("")}
@@ -813,7 +890,8 @@ RENDER.grammar = (el, r) => {
     <div class="card">
       <div class="row"><h3 style="margin:0">Replay: LoRA + grammar writing the answer</h3><span class="sp"></span>
         <button class="btn" id="d0">⏮</button><button class="btn" id="dm">‹</button><button class="btn pri" id="dp">${S.dec.timer?"⏸ Pause":"▶ Play"}</button><button class="btn" id="dn">›</button><button class="btn" id="dE">⏭</button></div>
-      <div class="dec" style="margin-top:10px">${pcs.slice(0,i).map((p,k)=>`<span class="p ${k===i-1?"new":""}">${esc(p)}</span>`).join("")}<span class="cur"></span></div>
+      <div class="helpline" style="margin-top:10px">Press <b>▶ Play</b> to watch the formula being written piece by piece, or step with ‹ ›. Purple chips are what the grammar allows next; the filled one is what the model chose.</div>
+      <div class="dec">${pcs.slice(0,i).map((p,k)=>`<span class="p ${k===i-1?"new":""}">${esc(p)}</span>`).join("")}<span class="cur"></span></div>
       <div class="small" style="margin-top:10px"><b>Step ${i} of ${N}.</b> ${i<N?`The grammar allows these next pieces; the model picked <code>${esc(pcs[i])}</code>:`:"Formula complete: the only legal move left is to stop."}</div>
       <div class="allowed">${allowed.map(a=>`<span class="${a===nextP?"pick":""}">${esc(a)}</span>`).join("")}</div>
       <p class="tiny muted" style="margin-top:10px">Shown at the level of grammar symbols. The real mask (llguidance) works on the model's sub-word tokens, but the rule is the same: a token survives only if some valid formula starts with the text so far plus that token.</p>
@@ -887,7 +965,7 @@ RENDER.results = (el) => {
   el.innerHTML = `
   <div class="eyebrow">Chapter 5</div><h2>Results: what training data buys, and where models differ</h2>
   <p class="lede">All numbers are logical equivalence on the 200 test sentences. The 1.5B curves are means of three seeds (shaded band = ± one SD); single runs elsewhere.</p>
-  <div class="grid" style="grid-template-columns:1.35fr 1fr;align-items:start">
+  <div class="twocol r">
     <div class="card"><h3>Learning curve, Qwen2.5-Coder-1.5B</h3>
       <div class="legendc">${series.map(([k,n,c])=>`<span><i style="background:${c}"></i>${n}</span>`).join("")}<span><i style="background:#475569"></i>Rules (no training)</span></div>${svg}
       <div class="grid g3 small" style="margin-top:8px">
@@ -928,7 +1006,7 @@ RENDER.hybrid = (el) => {
   <p class="lede">The rule parser is precise on the patterns it knows; LoRA handles wording it has never seen. Their errors barely overlap.
   A router that uses only gold-free signals, picked on dev before looking at test, gets the best of both.</p>
   <div class="row" style="margin-bottom:12px"><span class="small muted">Split:</span><div class="seg">${["dev","test"].map(s=>`<button data-split="${s}" class="${S.hybSplit===s?"on":""}">${s} (${ROWS.filter(x=>x.split===s).length})</button>`).join("")}</div><span class="tiny muted">LoRA = Qwen2.5-Coder-1.5B, N=259, seed 0 for the matrix; the router uses all three seeds.</span></div>
-  <div class="grid" style="grid-template-columns:1fr 1.2fr;align-items:start">
+  <div class="twocol h">
     <div class="card"><h3>Who gets which sentence right (click a cell)</h3>
       <div class="mx"><div class="h"></div><div class="h">LoRA right</div><div class="h">LoRA wrong</div>
         <div class="h" style="display:grid;place-items:center">Rules right</div>${C("bb","both right","#e7f6ec","#15803d")}${C("ro","only rules","#e2e8f0","#334155")}
