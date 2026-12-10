@@ -69,6 +69,11 @@ h2 .n{font:600 15px/1 var(--serif);color:var(--muted)}
 .tr select:hover{border-color:var(--rule);background:#fff}
 .x{border:0;background:none;color:var(--muted);font-size:17px;padding:0 4px;line-height:1}
 .x:hover{color:var(--unmet)}
+mark.code{cursor:pointer}
+.tr tr.flash td{animation:flash 1.6s var(--ease-out)}
+@keyframes flash{0%,40%{background:var(--hl)}100%{background:transparent}}
+.add input.flash{animation:flashin 1.6s var(--ease-out)}
+@keyframes flashin{0%,40%{box-shadow:0 0 0 3px var(--hl);border-color:#c9a800}100%{box-shadow:none}}
 .empty{padding:20px 4px;font-family:var(--sans);color:var(--muted)}
 .sfoot{padding:12px 4px 18px;border-top:1px solid var(--rule)}
 .add{display:flex;gap:6px;flex-wrap:wrap}
@@ -124,6 +129,7 @@ mark[data-s]:after{font:700 12px/1 var(--sans);margin-left:3px;vertical-align:2p
 .legend .l-unmet:before{background:var(--unmetbg);box-shadow:inset 0 -2px var(--unmet)}
 .legend .l-skip:before{box-shadow:inset 0 -1px var(--muted)}
 .legend .l-hl:before{background:var(--hl)}
+.legend .tip{margin-left:auto}.legend .tip:before{display:none}
 
 /* the answer */
 .verdict{margin-top:20px;padding:4px 0 4px 18px;border-left:5px solid var(--rule);opacity:1;transform:none;transition:opacity 240ms var(--ease-out),transform 240ms var(--ease-out)}
@@ -132,6 +138,7 @@ mark[data-s]:after{font:700 12px/1 var(--sans);margin-left:3px;vertical-align:2p
 .verdict>b{display:block;font:600 clamp(24px,3vw,30px)/1.15 var(--serif)}
 .verdict.y>b{color:var(--met)}.verdict.n>b{color:var(--unmet)}
 .verdict li b{font:600 14.5px var(--mono)}
+[data-jump]{cursor:pointer;text-decoration:underline dotted 1px;text-underline-offset:3px}
 .verdict p{margin:6px 0 0;font-size:15.5px;color:var(--ink2);max-width:62ch}
 .verdict ul.miss{margin:4px 0 0;padding-left:20px;font-size:15.5px;color:var(--ink2)}
 .verdict ul.miss li{margin:2px 0}
@@ -241,7 +248,7 @@ input[type=checkbox]:checked:after{content:"";width:8px;height:4px;border:2px so
       <div class="catalog" id="catalog">
         <div class="src">The catalog's prerequisite sentence</div>
         <blockquote id="sentence"></blockquote>
-        <div class="legend"><span class="l-met">Has it</span><span class="l-unmet">Missing</span><span class="l-skip">Not used by this parser</span><span class="l-hl">Other condition the model read</span></div>
+        <div class="legend"><span class="l-met">Has it</span><span class="l-unmet">Missing</span><span class="l-skip">Not used by this parser</span><span class="l-hl">Other condition the model read</span><span class="tip">Click a course to find it on the transcript</span></div>
       </div>
       <div class="verdict" id="answer" aria-live="polite"></div>
 
@@ -370,15 +377,15 @@ const ACT={"PERMISSION:DEPT":"Get permission from the department","PERMISSION:IN
 const ttl=c=>TITLES[c]?` <span class="ttl">${esc(TITLES[c])}</span>`:"";
 function action(n,t){
   if(n.op==="COURSE"){ const have=t.courses[n.code], now=t.now.includes(n.code), g=n.g?` with a <b class="gr">${n.g} or better</b>`:"";
-    if(have && have in RANK) return `Retake <b>${n.code}</b>${ttl(n.code)}${g} <span class="has">(has ${esc(have)})</span>`;
-    if(have==="F") return `Retake <b>${n.code}</b>${ttl(n.code)}${g||" and pass it"} <span class="has">(has F)</span>`;
-    if(now) return `Finish <b>${n.code}</b>${ttl(n.code)}${g||" and pass it"} <span class="has">(taking it now)</span>`;
-    return `${n.c?"Take or enroll in":"Take"} <b>${n.code}</b>${ttl(n.code)}${g}`; }
+    if(have && have in RANK) return `Retake <b data-jump="${n.code}">${n.code}</b>${ttl(n.code)}${g} <span class="has">(has ${esc(have)})</span>`;
+    if(have==="F") return `Retake <b data-jump="${n.code}">${n.code}</b>${ttl(n.code)}${g||" and pass it"} <span class="has">(has F)</span>`;
+    if(now) return `Finish <b data-jump="${n.code}">${n.code}</b>${ttl(n.code)}${g||" and pass it"} <span class="has">(taking it now)</span>`;
+    return `${n.c?"Take or enroll in":"Take"} <b data-jump="${n.code}">${n.code}</b>${ttl(n.code)}${g}`; }
   if(n.op==="WILD") return `Take any <b>${n.d}</b> course numbered ${n.lo}${n.hi>=999?" or higher":`–${n.hi}`}`;
   return ACT[n.key]||FLAG[n.key]||n.key;
 }
 function doneText(n,t){
-  if(n.op==="COURSE"){ const have=t.courses[n.code]||(t.now.includes(n.code)?"taking now":""); return `<b>${n.code}</b> <span class="has">(${esc(have)})</span>`; }
+  if(n.op==="COURSE"){ const have=t.courses[n.code]||(t.now.includes(n.code)?"taking now":""); return `<b data-jump="${n.code}">${n.code}</b> <span class="has">(${esc(have)})</span>`; }
   if(!n.args) return esc(leafText(n));
   return esc(describe(n,null));
 }
@@ -406,7 +413,7 @@ function english(n,t,top){
   if(!n.args){
     let s;
     if(n.op==="COURSE"){ const have=t.courses[n.code]||(t.now.includes(n.code)?"taking it now":"");
-      s=`<span class="c" title="${esc(TITLES[n.code]||"")}">${n.code}</span>${n.g?` <span class="g">with ${n.g} or better</span>`:""}${n.c?" (or taking it now)":""}${have?` <span class="has">(has ${esc(have)})</span>`:""}`; }
+      s=`<span class="c" data-jump="${n.code}" title="${esc(TITLES[n.code]||"")}">${n.code}</span>${n.g?` <span class="g">with ${n.g} or better</span>`:""}${n.c?" (or taking it now)":""}${have?` <span class="has">(has ${esc(have)})</span>`:""}`; }
     else if(n.op==="WILD") s=`any <span class="c">${n.d}</span> course numbered ${n.lo}${n.hi>=999?" or higher":`–${n.hi}`}`;
     else s=`<span class="f">${esc(FLAG[n.key]||n.key)}</span>`;
     return top?`<ul><li${mark}>${s}</li></ul>`:`<li${mark}>${s}</li>`;
@@ -431,7 +438,7 @@ function markSentence(text,n,t){
     const w=esc(text.slice(i,i+len));
     if(kind==="code"){ const s=!n?"":used.has(code)?(used.get(code)?"met":"unmet"):"skip";
       const have=t.courses[code]||(t.now.includes(code)?"taking it now":"not taken");
-      out+=`<mark class="code"${s?` data-s="${s}"`:""} title="${esc(code)}: ${esc(TITLES[code]||"")} (${esc(have)})">${w}</mark>`; }
+      out+=`<mark class="code" data-code="${code}" tabindex="0" role="button"${s?` data-s="${s}"`:""} title="${esc(code)}: ${esc(TITLES[code]||"")} (${esc(have)})">${w}</mark>`; }
     else{ const kind2=/^permission/i.test(w)?"PERMISSION":/standing$/i.test(w)?"STANDING":null;
       const fl=n&&kind2?leaves(n).filter(l=>l.op==="FLAG"&&l.key.startsWith(kind2+":")):[];
       const s2=fl.length?(fl.some(l=>ev(l,t))?"met":"unmet"):"";
@@ -449,7 +456,7 @@ function drawStudent(){
   const sel=c=>{ const cur=s.now.includes(c)?"now":s.courses[c]; return `<select data-c="${c}" aria-label="Grade in ${c}">${PICK.map(g=>`<option value="${g}" ${g===cur?"selected":""}>${g==="now"?"taking now":g}</option>`).join("")}</select>`; };
   const done=Object.keys(s.courses), terms=["Fall 2024","Spring 2025","Fall 2025","Spring 2026"];
   const per=Math.max(4,Math.ceil(done.length/terms.length));
-  const line=c=>`<tr><td>${c}</td><td class="t" title="${esc(TITLES[c]||"")}">${esc(TITLES[c]||"")}</td><td class="cr">${esc(CREDITS[c]||"")}</td><td>${sel(c)}</td><td><button class="x" data-del="${c}" aria-label="Remove ${c}">×</button></td></tr>`;
+  const line=c=>`<tr data-row="${c}"><td>${c}</td><td class="t" title="${esc(TITLES[c]||"")}">${esc(TITLES[c]||"")}</td><td class="cr">${esc(CREDITS[c]||"")}</td><td>${sel(c)}</td><td><button class="x" data-del="${c}" aria-label="Remove ${c}">×</button></td></tr>`;
   let html="";
   for(let i=0;i<done.length;i+=per){ html+=`<tr class="term"><td colspan="5">${terms[Math.min(terms.length-1,i/per|0)]}</td></tr>`+done.slice(i,i+per).map(line).join(""); }
   const now=s.now.filter(c=>!(c in s.courses));
@@ -475,6 +482,16 @@ function addCourse(){ const inp=$("#newc"); const c=inp.value.trim().toUpperCase
   if(!/^[A-Z]{4}\d{3}[A-Z]?$/.test(c)){ inp.style.borderColor="var(--unmet)"; inp.value=""; inp.placeholder="Use a code like MATH140"; inp.focus(); return; }
   inp.style.borderColor=""; inp.placeholder="Course code"; delete st.stu.courses[c]; st.stu.now=st.stu.now.filter(x=>x!==c); if(g==="now") st.stu.now.push(c); else st.stu.courses[c]=g;
   inp.value=""; drawStudent(); decide(false); }
+/* click a course anywhere in the answer: show it on the transcript, or offer to add it */
+function showOnTranscript(code){
+  const row=$(`#tr tr[data-row="${code}"]`), box=$("#tr").parentElement;
+  $(".sheet").scrollIntoView({behavior:REDUCE.matches?"auto":"smooth",block:"nearest"});
+  if(row){ box.scrollTo({top:row.offsetTop-box.clientHeight/2+row.offsetHeight/2,behavior:REDUCE.matches?"auto":"smooth"});
+    row.classList.remove("flash"); void row.offsetWidth; row.classList.add("flash"); }
+  else{ const inp=$("#newc"); inp.value=code; inp.classList.remove("flash"); void inp.offsetWidth; inp.classList.add("flash"); inp.focus({preventScroll:true}); }
+}
+document.addEventListener("click",e=>{ const m=e.target.closest("mark[data-code],[data-jump]"); if(m) showOnTranscript(m.dataset.code||m.dataset.jump); });
+document.addEventListener("keydown",e=>{ if(e.key==="Enter"){ const m=e.target.closest&&e.target.closest("mark[data-code]"); if(m) showOnTranscript(m.dataset.code); } });
 $("#addc").onclick=addCourse; $("#newc").addEventListener("keydown",e=>{ if(e.key==="Enter") addCourse(); });
 
 /* course + answer */
