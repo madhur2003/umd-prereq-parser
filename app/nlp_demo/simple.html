@@ -98,6 +98,8 @@ h2 .n{font:600 15px/1 var(--serif);color:var(--muted)}
 .chip:hover{border-color:var(--ink)}
 .chip small{color:var(--muted);font-size:12.5px}
 
+.nocourse .catalog,.nocourse .verdict,.nocourse .hood{display:none}
+.emptyc{margin:0;padding:18px 20px;background:var(--paper);border-radius:3px;color:var(--ink2);font-size:15.5px;width:100%}
 .course{margin:22px 0 6px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
 .course .code{font:600 30px/1 var(--serif);letter-spacing:-.01em}
 .course .tt{font-size:17px;color:var(--ink2)}
@@ -283,9 +285,9 @@ const PEOPLE={
   sam:{name:"Sam",desc:"Engineering sophomore",stand:"SOPH",courses:{MATH140:"A",MATH141:"B",MATH241:"B",PHYS161:"B",PHYS260:"B",PHYS261:"B",ENES100:"A",ENES102:"B",ENES220:"C",CHEM135:"B",CHEM136:"B"},now:["MATH246"]},
   priya:{name:"Priya",desc:"Chemistry junior",stand:"JUNIOR",courses:{CHEM131:"A",CHEM132:"A-",CHEM135:"B+",CHEM136:"A",MATH140:"B+",MATH141:"B",PHYS141:"B",PHYS142:"B-",CHEM231:"C+",CHEM232:"B",BSCI170:"B",BSCI171:"B+"},now:["CHEM241"],extra:["PERMISSION:INSTR"]},
   jordan:{name:"Jordan",desc:"First-year",stand:"FRESH",courses:{MATH140:"B",CHEM131:"A",CHEM132:"B",BSCI170:"A",BSCI171:"A",ENGL101:"A",PSYC100:"B"},now:["MATH141"]},
-  new:{name:"Blank",desc:"Build your own",stand:"FRESH",courses:{},now:[]},
+  new:{name:"Blank",who:"the student",desc:"Build your own",stand:"FRESH",courses:{},now:[]},
 };
-const SCEN={maya:"A strong biology junior. Most upper-level BSCI courses should open up.",leo:"An economics sophomore with the core done. Some 400-level ECON needs more statistics.",ana:"An info-science junior taking INST301 this term.",sam:"An engineering sophomore with MATH246 in progress.",priya:"A chemistry junior with instructor permission but a C+ in CHEM231. Try CHEM389, which needs a B-, then change her grade to B.",jordan:"A first-year with only intro courses, so most courses say not yet.",new:"An empty transcript. Add courses below, then pick any course to see what's missing."};
+const SCEN={maya:"A strong biology junior. Most upper-level BSCI courses should open up.",leo:"An economics sophomore with the core done. Some 400-level ECON needs more statistics.",ana:"An info-science junior taking INST301 this term.",sam:"An engineering sophomore with MATH246 in progress.",priya:"A chemistry junior with instructor permission but a C+ in CHEM231. Try CHEM389, which needs a B-, then change her grade to B.",jordan:"A first-year with only intro courses, so most courses say not yet.",new:"An empty transcript. Add the courses you have taken below, or pick a sample student above, then choose a course."};
 const MAJOR={maya:"Biological Sciences",leo:"Economics",ana:"Information Science",sam:"Mechanical Engineering",priya:"Chemistry",jordan:"Undeclared",new:"Undeclared"};
 const EX=[["BSCI437","maya"],["ECON305","leo"],["INST389","ana"],["CHEM389","priya"],["CHEM481","sam"],["BSCI330","jordan"]];
 const CREDITS=DATA.credits||{};
@@ -293,7 +295,8 @@ const PTS={"A+":4,"A":4,"A-":3.7,"B+":3.3,"B":3,"B-":2.7,"C+":2.3,"C":2,"C-":1.7
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
 const REDUCE=matchMedia("(prefers-reduced-motion: reduce)");
-const st={who:"maya",course:"BSCI437",sys:"lora_cd",stu:null,extra:[],timers:[]};
+const whoName=()=>PEOPLE[st.who].who||PEOPLE[st.who].name, cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const st={who:"new",course:null,sys:"lora_cd",stu:null,extra:[],timers:[]};
 
 /* the formula language (same syntax as src/prereq/dsl.py) */
 function parse(s){
@@ -393,7 +396,7 @@ function adviceHTML(n,t,who){
   const x=need(n,t);
   if(x.kind==="any"){
     const opts=x.items.map((o,i)=>`<li class="path"><span class="pl">Option ${i+1}${o.kind==="all"&&o.items.filter(j=>j.kind!=="done").length>1?": do all of these":""}</span>${o.kind==="all"?`<ul>${o.items.map(j=>stepHTML(j,t)).join("")}</ul>`:`<ul>${stepHTML(o,t)}</ul>`}</li>`).join("");
-    return `<p>${esc(who)} can qualify through any one of these options:</p><ol class="paths">${opts}</ol>`; }
+    return `<p>${esc(cap(who))} can qualify through any one of these options:</p><ol class="paths">${opts}</ol>`; }
   const items=x.kind==="all"?x.items:[x];
   const todo=items.filter(i=>i.kind!=="done"), done=items.filter(i=>i.kind==="done");
   return `<p>To qualify, ${esc(who)} still needs to:</p><ul class="steps">${todo.map(i=>stepHTML(i,t)).join("")}${done.map(i=>stepHTML(i,t)).join("")}</ul>`;
@@ -454,7 +457,7 @@ function drawStudent(){
   $("#tr").innerHTML = html || `<tr><td class="empty">No courses yet. Add one below.</td></tr>`;
   const g=done.filter(c=>s.courses[c] in PTS); const gpa=g.length?(g.reduce((a,c)=>a+PTS[s.courses[c]],0)/g.length).toFixed(2):"none yet";
   const cr=done.filter(c=>s.courses[c]!=="F").reduce((a,c)=>a+(+CREDITS[c]||0),0);
-  $("#doch").innerHTML=`<div class="inst">Unofficial transcript, sample student</div><div class="nm">${esc(PEOPLE[st.who].name)}</div>
+  $("#doch").innerHTML=`<div class="inst">Unofficial transcript${st.who==="new"?"":", sample student"}</div><div class="nm">${st.who==="new"?"New student":esc(PEOPLE[st.who].name)}</div>
     <dl><div><dt>Major</dt><dd>${esc(MAJOR[st.who])}</dd></div><div><dt>Standing</dt><dd>${STANDN[s.stand]}</dd></div><div><dt>GPA</dt><dd>${gpa}</dd></div><div><dt>Credits earned</dt><dd>${cr||0}</dd></div></dl>`;
   $("#scen").textContent=SCEN[st.who]||"";
   $("#flags").innerHTML = `<label>Standing <select id="stand">${STAND.map(x=>`<option value="${x}" ${s.stand===x?"selected":""}>${STANDN[x]}</option>`).join("")}</select></label>`
@@ -477,8 +480,13 @@ $("#addc").onclick=addCourse; $("#newc").addEventListener("keydown",e=>{ if(e.ke
 /* course + answer */
 function setCourse(c){ st.course=c; $("#q").value=""; $("#sug").classList.remove("on"); decide(true); }
 function decide(animate){
+  drawCatalog();
+  const box=$("#h-course").parentElement;
+  if(!st.course){ box.classList.add("nocourse"); $("#course").innerHTML=`<p class="emptyc">No course picked yet. Search above, use a suggestion, or click any course in the list below.</p>`;
+    $("#sys").innerHTML=Object.entries(SYS).map(([k,v])=>`<button data-k="${k}" title="${esc(SYSTIP[k])}" aria-pressed="${st.sys===k}">${v}</button>`).join(""); return; }
+  box.classList.remove("nocourse");
   const r=BYC[st.course]; const e=r.sys[st.sys]; const n=parse(e.pred); const t=transcript();
-  const who=PEOPLE[st.who].name; drawCatalog();
+  const who=whoName();
   st.timers.forEach(clearTimeout); st.timers=[];
   $("#course").innerHTML=`<span class="code">${r.course}</span><span class="tt">${esc(TITLES[r.course]||"")}</span>`;
   const cat=$("#catalog"); $("#sentence").innerHTML=markSentence(r.text,n,t);
@@ -516,7 +524,7 @@ function drawCatalog(){
   const items=ROWS.map(r=>{ const n=parse(r.sys[st.sys].pred); const ok=n?ev(n,t):null; if(ok) yes++; return [r,ok]; })
     .filter(([r,ok])=>(dept==="All"||r.course.startsWith(dept)) && (!q||r.course.toLowerCase().includes(q)||(TITLES[r.course]||"").toLowerCase().includes(q)) && (!only||ok))
     .sort((a,b)=>(b[1]===true)-(a[1]===true)||a[0].course.localeCompare(b[0].course));
-  $("#tally").textContent=`${PEOPLE[st.who].name} can take ${yes} of ${ROWS.length}`;
+  $("#tally").textContent=`${cap(whoName())} can take ${yes} of ${ROWS.length}`;
   $("#clist").innerHTML=items.map(([r,ok])=>`<button class="crow" aria-current="${r.course===st.course}" data-c="${r.course}"><b>${r.course}</b><span>${esc(TITLES[r.course]||"")}</span><i class="tag ${ok===null?"na":ok?"yes":"no"}">${ok===null?"can't tell":ok?"✓ Can take":"Not yet"}</i></button>`).join("")||'<p class="hint" style="padding:12px 0">No courses match. Clear the filter or pick another department.</p>';
 }
 $("#depts").addEventListener("click",e=>{ const b=e.target.closest("[data-d]"); if(b){ dept=b.dataset.d; drawCatalog(); } });
@@ -544,7 +552,7 @@ document.addEventListener("click",e=>{ if(!e.target.closest(".inwrap")) $("#sug"
 $("#ex").innerHTML=EX.map(([c,who])=>`<button class="chip" data-c="${c}" data-who="${who}">${c} <small>for ${PEOPLE[who].name}</small></button>`).join("");
 $("#ex").addEventListener("click",e=>{ const b=e.target.closest("[data-c]"); if(!b) return; if(st.who!==b.dataset.who) setPerson(b.dataset.who); setCourse(b.dataset.c); });
 $("#rnd").addEventListener("click",()=>setCourse(ROWS[Math.floor(Math.random()*ROWS.length)].course));
-setPerson("maya"); decide(true);
+setPerson("new"); decide(false);
 }
 </script>
 </body>
