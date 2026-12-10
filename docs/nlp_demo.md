@@ -17,6 +17,14 @@ plain-English checklist. The course list marks every one of the 280 courses as e
 for the current student. Use this one for a quick live demo; `index.html` is the full
 walkthrough.
 
+The catalog sentence is marked up as the parser read it: each course code turns green (the
+student has it), red (missing) or gets a thin underline (the parser left it out of its formula),
+and other conditions it read are highlighted. That last case is how a parser error shows up on
+screen, for example ENST460 in ENST462's sentence for the fine-tuned LLM.
+
+The first version of this page is kept as `app/nlp_demo/simple_classic.html`
+(template `simple_classic_template.html`), built from the same data.
+
 ## Run it
 
 ```
