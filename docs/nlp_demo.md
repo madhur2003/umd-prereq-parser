@@ -5,13 +5,17 @@ real model outputs. Double-click it to open: no install, no server, no GPU, no n
 Streamlit demo (`docs/demo.md`) stays as it is; this page is for explaining *how* the systems
 read a sentence and *where* they differ.
 
-## The simple version (`app/nlp_demo/simple.html`)
+## The student-facing version (`app/nlp_demo/simple.html`)
 
-One screen, input to output: pick or search a catalog sentence, see the formula the model
-wrote (with a switch between fine-tuned LLM + grammar, fine-tuned LLM, few-shot and rules),
-the same rule in plain English, and an eligibility check you set by choosing grades. Built by
-the same script from the same data. Use this one for a quick live demo; use `index.html` for
-the full walkthrough.
+"Can I take this course?": pick one of seven sample transcripts (biology junior, economics
+sophomore, info-science junior taking INST301 now, engineering sophomore, chemistry junior with
+a grade just below a requirement, first-year student, blank) or edit grades and add courses,
+then pick a course from the searchable list. The page answers Eligible / Not yet with what is
+missing, and underneath shows the catalog sentence, the formula the model parsed it into
+(switchable between fine-tuned LLM + grammar, fine-tuned LLM, few-shot and rules) and a
+plain-English checklist. The course list marks every one of the 280 courses as eligible or not
+for the current student. Use this one for a quick live demo; `index.html` is the full
+walkthrough.
 
 ## Run it
 

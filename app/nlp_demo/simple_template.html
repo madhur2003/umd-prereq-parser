@@ -3,139 +3,212 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prerequisite to logic</title>
-<meta name="claude:search" content="One-screen demo of a course-prerequisite parser: pick a catalog sentence and see the formula a fine-tuned small language model produced, the same rule in plain English, and an eligibility check you can click through. Clean light layout with one input box and three result panels.">
+<title>Can I take this course?</title>
+<meta name="claude:search" content="Course eligibility checker demo: choose a sample student transcript or edit your own, pick a UMD course, and see whether the student can register. Behind the result it shows the catalog prerequisite sentence, the formula a small fine-tuned language model parsed it into, and a plain-English checklist of what is met and missing.">
 <style>
 :root{color-scheme:light;--bg:#f5f4ef;--card:#fff;--ink:#18202f;--ink2:#3b4457;--muted:#6b7385;--line:#e3e1d8;--soft:#efede6;
-  --accent:#c8102e;--ok:#15803d;--okbg:#e7f6ec;--bad:#b91c1c;--badbg:#fdecec;--model:#7c3aed;
+  --accent:#c8102e;--ok:#15803d;--okbg:#e7f6ec;--bad:#b91c1c;--badbg:#fdecec;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
 button,select,input{font:inherit}
-main{max-width:1180px;margin:0 auto;padding:32px 20px 60px}
-h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
-h1 span{color:var(--accent)}
-.sub{color:var(--ink2);font-size:17px;max-width:760px;margin:0 0 22px}
+main{max-width:1200px;margin:0 auto;padding:30px 20px 60px}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px}
+.sub{color:var(--ink2);font-size:17px;max-width:780px;margin:0 0 22px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(20,25,40,.05),0 6px 22px rgba(20,25,40,.06);padding:20px}
-.lab{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.lab{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;display:flex;align-items:center;gap:8px}
 .lab .n{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:inline-grid;place-items:center;font-size:12px;letter-spacing:0}
-/* input */
+.top{display:grid;grid-template-columns:minmax(0,.95fr) minmax(0,1.05fr);gap:18px;align-items:start}
+@media(max-width:900px){.top{grid-template-columns:minmax(0,1fr)}}
+.people{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.person{border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:7px 12px;cursor:pointer;text-align:left;line-height:1.25}
+.person b{display:block;font-size:14.5px}.person span{font-size:12px;color:var(--muted)}
+.person.on{border-color:var(--ink);box-shadow:0 0 0 3px rgba(24,32,47,.08)}
+.tr{max-height:330px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.tr table{width:100%;border-collapse:collapse;font-size:14.5px}
+.tr td{padding:6px 10px;border-bottom:1px solid var(--soft)}
+.tr tr:last-child td{border-bottom:0}
+.tr td.c{font-weight:700;white-space:nowrap}
+.tr td.t{color:var(--muted);font-size:12.5px}
+.tr td.cr{color:var(--muted);font-size:12.5px;white-space:nowrap}
+.tr select{border:1px solid var(--line);border-radius:8px;padding:3px 6px;background:#fff;font-size:13.5px}
+.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;padding:2px 6px}
+.x:hover{color:var(--bad)}
+.add{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.add input{flex:1 1 140px;border:1px solid var(--line);border-radius:10px;padding:8px 10px;text-transform:uppercase}
+.add select{border:1px solid var(--line);border-radius:10px;padding:8px}
+.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 14px;font-weight:700;cursor:pointer;color:var(--ink)}
+.flags{display:flex;gap:6px 14px;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.flags label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.flags input{width:17px;height:17px}
+.flags select{border:1px solid var(--line);border-radius:8px;padding:3px 6px;background:#fff}
+.small{font-size:13px;color:var(--muted)}
 .inwrap{position:relative}
-#q{width:100%;font-size:19px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;outline:none;background:#fff}
+#q{width:100%;font-size:18px;border:2px solid var(--line);border-radius:14px;padding:13px 15px;outline:none;background:#fff}
 #q:focus{border-color:var(--ink)}
 #sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.15);max-height:340px;overflow:auto;z-index:5;display:none}
 #sug.on{display:block}
-#sug div{padding:10px 14px;cursor:pointer;font-size:14.5px;border-bottom:1px solid var(--soft)}
+#sug div{padding:9px 14px;cursor:pointer;font-size:14.5px;border-bottom:1px solid var(--soft);display:flex;gap:10px;align-items:baseline}
 #sug div:hover,#sug div.hl{background:var(--soft)}
-#sug b{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-right:8px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
-.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink2)}
+#sug b{font-family:var(--mono);font-size:13px;min-width:70px}
+#sug i{font-style:normal;margin-left:auto;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;white-space:nowrap}
+i.yes{background:var(--okbg);color:var(--ok)} i.no{background:var(--soft);color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:5px 11px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink2)}
 .chip:hover{border-color:var(--ink)}
-.go{margin-left:auto;background:var(--ink);color:#fff;border:0;border-radius:12px;padding:10px 20px;font-weight:700;cursor:pointer}
-.sentence{font-size:20px;line-height:1.6;margin:16px 0 0;padding:14px 16px;background:#faf9f5;border-left:4px solid var(--accent);border-radius:0 12px 12px 0}
-.sentence small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
-/* output */
-.out{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;margin-top:18px}
-@media(max-width:860px){.out{grid-template-columns:minmax(0,1fr)}}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;flex-wrap:wrap}
-.seg button{border:0;background:transparent;padding:6px 11px;font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer;border-right:1px solid var(--line)}
+.course{margin-top:14px}
+.course h2{margin:0;font-size:24px;letter-spacing:-.01em}
+.course .tt{color:var(--ink2)}
+.verdict{display:flex;align-items:center;gap:16px;border-radius:16px;padding:18px 20px;transition:background .3s}
+.verdict.y{background:var(--okbg)}.verdict.n{background:var(--badbg)}.verdict.x,.verdict.w{background:var(--soft)}
+.verdict .ic{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:26px;font-weight:900;flex:none}
+.verdict.y .ic{background:var(--ok)}.verdict.n .ic{background:var(--bad)}.verdict.x .ic{background:#9ca3af}
+.verdict.w .ic{background:#cbd5e1;animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.verdict b{font-size:22px;display:block;line-height:1.2}
+.verdict span{font-size:14.5px;color:var(--ink2)}
+.pipeline{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pipeline span{font-size:12.5px;font-weight:700;border-radius:999px;padding:3px 10px;background:#fff;color:var(--muted);transition:all .2s}
+.pipeline span.on{background:var(--ink);color:#fff}
+.pipeline span.done{background:#dbeafe;color:#1e40af}
+.warn{margin-top:10px;font-size:13.5px;border-left:4px solid #f2b705;background:#fdf6dd;padding:8px 12px;border-radius:0 10px 10px 0}
+.behind{margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}
+.steps.one{grid-template-columns:minmax(0,1fr)!important;gap:14px}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:900px){.steps{grid-template-columns:minmax(0,1fr)}}
+.st h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:8px}
+.st h3 .n{width:22px;height:22px;border-radius:50%;background:var(--accent);color:#fff;display:inline-grid;place-items:center;font-size:12px}
+.quote{font-size:16px;line-height:1.6;background:#faf9f5;border-left:4px solid var(--accent);border-radius:0 12px 12px 0;padding:12px 14px}
+.formula{font-family:var(--mono);font-size:13.5px;line-height:1.7;background:#0f1522;color:#e2e8f0;border-radius:12px;padding:12px 14px;word-break:break-word;min-height:50px}
+.formula .op{color:#f2b705;font-weight:700}.formula .cd{color:#93c5fd;font-weight:700}
+.cur{display:inline-block;width:8px;height:16px;background:#f2b705;vertical-align:-3px;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;flex-wrap:wrap;margin-bottom:8px}
+.seg button{border:0;background:transparent;padding:5px 10px;font-size:12.5px;font-weight:700;color:var(--ink2);cursor:pointer;border-right:1px solid var(--line)}
 .seg button:last-child{border-right:0}
 .seg button.on{background:var(--ink);color:#fff}
-.formula{font-family:var(--mono);font-size:15px;line-height:1.7;background:#0f1522;color:#e2e8f0;border-radius:12px;padding:14px 16px;word-break:break-word;min-height:58px;margin-top:12px}
-.formula .op{color:#f2b705;font-weight:700}.formula .cd{color:#93c5fd;font-weight:700}
-.cur{display:inline-block;width:9px;height:17px;background:#f2b705;vertical-align:-3px;animation:b 1s steps(2) infinite}
-@keyframes b{50%{opacity:0}}
-.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13.5px;margin-top:12px}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-weight:800;font-size:12.5px;margin-top:8px}
 .badge.eq{background:var(--okbg);color:var(--ok)}.badge.neq{background:var(--badbg);color:var(--bad)}.badge.invalid{background:#fff0e3;color:#9a3412}
-details{margin-top:10px;font-size:14px}
-details summary{cursor:pointer;color:var(--ink2);font-weight:600}
-.gold{font-family:var(--mono);font-size:13px;background:#f3fbfa;border:1px solid #9fd8d2;border-radius:10px;padding:9px 11px;margin-top:8px;word-break:break-word}
-.english{font-size:16px;line-height:1.6;margin-top:14px}
-.english ul{margin:4px 0 4px 2px;padding-left:20px}
+.english{font-size:15px;line-height:1.55}
+.english ul{margin:4px 0;padding-left:20px}
 .english li{margin:3px 0}
 .english .k{font-weight:800}
 .english .c{font-weight:700;background:#eef2ff;border-radius:6px;padding:0 6px;color:#1e3a8a;white-space:nowrap}
-.english .g{font-size:13px;color:#9a3412;font-weight:700}
+.english .g{font-size:12.5px;color:#9a3412;font-weight:700}
 .english .f{font-weight:700;background:#e6f6f4;border-radius:6px;padding:0 6px;color:#115e59}
 .english li.y::marker{content:"✓  ";color:var(--ok)}
 .english li.n::marker{content:"✗  ";color:var(--bad)}
-/* checker */
-.trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
-.trow:last-child{border-bottom:0}
-.trow .nm{flex:1}
-.trow .nm b{display:block}
-.trow .nm span{font-size:12.5px;color:var(--muted)}
-.trow select{border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff;font-weight:600}
-.flag{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:600;cursor:pointer}
-.flag input{width:20px;height:20px}
-.verdict{display:flex;align-items:center;gap:14px;border-radius:14px;padding:14px 16px;margin-top:14px;transition:background .25s}
-.verdict.y{background:var(--okbg)}.verdict.n{background:var(--badbg)}.verdict.x{background:var(--soft)}
-.verdict .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900;flex:none}
-.verdict.y .ic{background:var(--ok)}.verdict.n .ic{background:var(--bad)}.verdict.x .ic{background:#9ca3af}
-.verdict b{font-size:19px;display:block}
-.verdict span{font-size:14px;color:var(--ink2)}
-.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
-@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
-.how div{font-size:14px;color:var(--ink2)}
-.how b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.list{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.list button{border:1px solid #bfe3cb;background:var(--okbg);color:var(--ok);border-radius:8px;padding:3px 9px;font-weight:700;font-size:13px;cursor:pointer;font-family:var(--mono)}
 .note{font-size:13px;color:var(--muted);margin-top:22px}
+.scen{font-size:13.5px;background:#faf9f5;border:1px solid var(--line);border-radius:10px;padding:8px 11px;margin-bottom:12px;color:var(--ink2)}
+.doc{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.doch{display:flex;flex-wrap:wrap;gap:4px 18px;padding:10px 12px;background:#18202f;color:#fff;font-size:13px}
+.doch b{font-size:15px}
+.doch span{opacity:.8}
+.term{padding:4px 12px 2px;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);background:#faf9f5;border-top:1px solid var(--line)}
+.cat{margin-top:18px}
+.cattools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.cattools input[type=search]{flex:1 1 220px;border:1px solid var(--line);border-radius:10px;padding:8px 11px}
+.depts{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.depts button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--ink2)}
+.depts button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.clist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:8px;max-height:460px;overflow:auto;padding:2px}
+.crow{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#fff;cursor:pointer;text-align:left}
+.crow:hover{border-color:var(--ink)}
+.crow.sel{border-color:var(--ink);box-shadow:0 0 0 3px rgba(24,32,47,.08)}
+.crow b{font-family:var(--mono);font-size:13.5px;flex:none;width:72px}
+.crow span.t{flex:1;font-size:13.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow i{font-style:normal;font-size:12px;font-weight:800;border-radius:999px;padding:2px 9px;white-space:nowrap}
+.crow i.yes{background:var(--okbg);color:var(--ok)} .crow i.no{background:var(--badbg);color:var(--bad)} .crow i.na{background:var(--soft);color:var(--muted)}
+.tally{font-size:14px;font-weight:700}
 :focus-visible{outline:3px solid #2563eb;outline-offset:2px}
-@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+@media(prefers-reduced-motion:reduce){.cur,.verdict.w .ic{animation:none}}
 </style>
 </head>
 <body>
 <main>
-  <h1>Prerequisite sentence <span>→</span> checkable logic</h1>
-  <p class="sub">Give it a course prerequisite as written in the UMD catalog. A small language model (Qwen2.5-Coder, 1.5B, fine-tuned with LoRA) turns it into a formula, and the formula can then answer “can this student take the course?”</p>
+  <h1>Can I take this course?</h1>
+  <p class="sub">Pick a student and a UMD course. Behind the scenes, a small language model has read the course's prerequisite sentence from the catalog and turned it into logic, which is then checked against the transcript.</p>
 
-  <div class="card">
-    <div class="lab"><span class="n">1</span>Input: a catalog sentence</div>
-    <div class="inwrap">
-      <input id="q" autocomplete="off" spellcheck="false" placeholder="Search a course or words, e.g. CHEM, permission, MATH140…">
-      <div id="sug"></div>
-    </div>
-    <div class="chips"><span style="font-size:13px;color:var(--muted);font-weight:600">Try:</span><span id="ex"></span><button class="chip" id="rnd">🎲 Random</button></div>
-    <div class="sentence" id="sent"></div>
-  </div>
-
-  <div class="out">
+  <div class="top">
     <div class="card">
-      <div class="lab"><span class="n">2</span>Output: the formula</div>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:13.5px;color:var(--muted);font-weight:600">Parser:</span><div class="seg" id="sys"></div></div>
-      <div class="formula" id="formula"></div>
-      <div id="verdict"></div>
-      <div class="english" id="english"></div>
+      <div class="lab"><span class="n">1</span>The student's transcript</div>
+      <div class="people" id="people"></div>
+      <div class="scen" id="scen"></div>
+      <div class="doc"><div class="doch" id="doch"></div><div class="tr" style="border:0;border-radius:0"><table id="tr"></table></div></div>
+      <div class="add">
+        <input id="newc" placeholder="Add a course, e.g. MATH140" maxlength="9">
+        <select id="newg" aria-label="Grade"></select>
+        <button class="btn" id="addc">Add</button>
+      </div>
+      <div class="flags" id="flags"></div>
     </div>
+
     <div class="card">
-      <div class="lab"><span class="n">3</span>Use it: can this student take it?</div>
-      <div id="check"></div>
-      <div id="result"></div>
+      <div class="lab"><span class="n">2</span>The course they want to enroll in</div>
+      <div class="small" style="margin:-4px 0 8px">Pick from the course list below, or search here.</div>
+      <div class="inwrap">
+        <input id="q" autocomplete="off" spellcheck="false" placeholder="Search a course: code, title or department (e.g. CHEM, genetics)">
+        <div id="sug"></div>
+      </div>
+      <div class="chips"><span class="small" style="font-weight:600">Try:</span><span id="ex"></span><button class="chip" id="rnd">🎲 Random</button></div>
+      <div class="course" id="course"></div>
+      <div class="lab" style="margin-top:18px"><span class="n">3</span>The answer</div>
+      <div id="answer"></div>
+      <div id="can"></div>
+  <div class="behind">
+    <div class="lab">Behind the scenes: how the answer was reached</div>
+    <div class="steps one">
+      <div class="st"><h3><span class="n">a</span>The catalog says</h3><div class="quote" id="sentence"></div></div>
+      <div class="st"><h3><span class="n">b</span>The model turns it into logic</h3><div class="seg" id="sys"></div><div class="formula" id="formula"></div><div id="match"></div></div>
+      <div class="st"><h3><span class="n">c</span>Checked against the transcript</h3><div class="english" id="english"></div></div>
+    </div>
+  </div>
     </div>
   </div>
 
-  <div class="how">
-    <div><b>Why a formula?</b>The sentence is for people. The formula is exact: AND means all of, OR means any of, and every course, grade and permission is a separate piece a program can check.</div>
-    <div><b>The hard part is the language.</b>“A and B; or C” means (A and B) or C. Grades often apply to courses later in the sentence. Permissions are phrased dozens of ways.</div>
-    <div><b>How good is it?</b>On 200 held-out sentences, the fine-tuned model matches the human label 82% of the time (rules: 85%). With the grammar it always writes a valid formula.</div>
+  <div class="card cat">
+    <div class="lab">Course list: what can this student enroll in? <span style="text-transform:none;letter-spacing:0;font-weight:600">(each badge comes from the model's parse of that course's prerequisite)</span></div>
+    <div class="cattools"><input type="search" id="cq" placeholder="Filter by code or title"><label class="small" style="display:flex;gap:6px;align-items:center;font-weight:600"><input type="checkbox" id="only"> Only courses they can take</label><span class="sp" style="flex:1"></span><span class="tally" id="tally"></span></div>
+    <div class="depts" id="depts"></div>
+    <div class="clist" id="clist"></div>
   </div>
-  <p class="note">Offline demo: the model outputs were computed in advance for the 280 held-out catalog sentences (dev and test), so no GPU or internet is needed. “Matches the human label” means logically equivalent, checked with SymPy.</p>
+
+  <p class="note">The students are made-up examples; change any grade or add courses. The model outputs were computed in advance for the 280 catalog courses whose sentences were held out from training, so no GPU or internet is needed here. “Matches the human label” means the model's logic is equivalent to the one a person wrote, checked with SymPy. Standing counts upward: a junior also meets sophomore and freshman standing.</p>
 </main>
 <script>const DATA=/*__DATA__*/null;</script>
 <script>
 {
 "use strict";
-const ROWS=DATA.rows, BY=Object.fromEntries(ROWS.map(r=>[r.id,r])), TITLES=DATA.titles;
-const SYS={lora_cd:"Fine-tuned LLM + grammar",lora:"Fine-tuned LLM",fewshot:"LLM with examples (no training)",rules:"Hand-written rules"};
-const SYSTIP={lora_cd:"LoRA adapter; a grammar blocks any invalid next token, so the output always parses (our main system).",lora:"Same LoRA adapter, decoding freely.",fewshot:"Base model, prompted with the 8 most similar solved examples.",rules:"Regex tokenizer + 24 hand-written rules. No machine learning."};
-const EXAMPLES=[["S0123","grades + “or higher”"],["S0117","“; or” grouping"],["S0099","permission"],["S0014","“concurrently enrolled”"],["S0080","advisor permission"]];
+const ROWS=DATA.rows, TITLES=DATA.titles, BYC=Object.fromEntries(ROWS.map(r=>[r.course,r]));
+const SYS={lora_cd:"Fine-tuned LLM + grammar",lora:"Fine-tuned LLM",fewshot:"LLM, examples only",rules:"Hand-written rules"};
+const SYSTIP={lora_cd:"Qwen2.5-Coder-1.5B with a LoRA adapter; a grammar blocks invalid tokens, so the output always parses. Our main system.",lora:"Same adapter, decoding freely.",fewshot:"Base model, no training: shown the 8 most similar solved examples.",rules:"Regex tokenizer + 24 hand-written rules. No machine learning."};
 const GRADES=["D-","D","D+","C-","C","C+","B-","B","B+","A-","A","A+"], RANK=Object.fromEntries(GRADES.map((g,i)=>[g,i]));
+const PICK=["A+","A","A-","B+","B","B-","C+","C","C-","D+","D","D-","F","now"];
 const LABELS={PERMISSION:["DEPT","INSTR"],STANDING:["FRESH","SOPH","JUNIOR","SENIOR","GRAD"],OTHER:["PROGRAM","EXAM","MISC"]};
-const FLAG={"PERMISSION:DEPT":"Department permission","PERMISSION:INSTR":"Instructor permission","STANDING:FRESH":"Freshman standing","STANDING:SOPH":"Sophomore standing","STANDING:JUNIOR":"Junior standing","STANDING:SENIOR":"Senior standing","STANDING:GRAD":"Graduate standing","OTHER:PROGRAM":"Admitted to the program","OTHER:EXAM":"Required exam score","OTHER:MISC":"Other stated condition"};
+const FLAG={"PERMISSION:DEPT":"Department permission","PERMISSION:INSTR":"Instructor permission","STANDING:FRESH":"Freshman standing","STANDING:SOPH":"Sophomore standing","STANDING:JUNIOR":"Junior standing","STANDING:SENIOR":"Senior standing","STANDING:GRAD":"Graduate standing","OTHER:PROGRAM":"Admitted to the program","OTHER:EXAM":"Required exam / placement score","OTHER:MISC":"Other condition in the catalog note"};
+const STAND=["FRESH","SOPH","JUNIOR","SENIOR","GRAD"];
+const PEOPLE0={
+  maya:{name:"Maya",desc:"Biology, junior",stand:"JUNIOR",courses:{BSCI160:"A",BSCI161:"A",BSCI170:"B+",BSCI171:"B",BSCI330:"B",BSCI331:"B-",BSCI222:"B",BIOE120:"B",CHEM131:"B",CHEM132:"B",CHEM135:"B",CHEM136:"B+",CHEM231:"C+",CHEM232:"B",CHEM241:"C",CHEM242:"B",MATH140:"B",MATH141:"C+"},now:[]},
+  leo:{name:"Leo",desc:"Economics, sophomore",stand:"SOPH",courses:{ECON200:"A",ECON201:"B",ECON230:"B",ECON305:"B",ECON306:"C+",MATH140:"B",MATH141:"C-",STAT100:"A",PSYC100:"B",BMGT230:"B"},now:[]},
+  ana:{name:"Ana",desc:"Info science, junior",stand:"JUNIOR",courses:{INST126:"A",INST201:"B",STAT100:"B",PSYC100:"A",SOCY105:"B",MATH115:"B",GEOG276:"C",INST314:"B"},now:["INST301"]},
+  sam:{name:"Sam",desc:"Engineering, sophomore",stand:"SOPH",courses:{MATH140:"A",MATH141:"B",MATH241:"B",PHYS161:"B",PHYS260:"B",PHYS261:"B",ENES100:"A",ENES102:"B",ENES220:"C",CHEM135:"B",CHEM136:"B"},now:["MATH246"]},
+  priya:{name:"Priya",desc:"Chemistry, junior",stand:"JUNIOR",courses:{CHEM131:"A",CHEM132:"A-",CHEM135:"B+",CHEM136:"A",MATH140:"B+",MATH141:"B",PHYS141:"B",PHYS142:"B-",CHEM231:"C+",CHEM232:"B",BSCI170:"B",BSCI171:"B+"},now:["CHEM241"],extra:["PERMISSION:INSTR"]},
+  jordan:{name:"Jordan",desc:"First-year, undeclared",stand:"FRESH",courses:{MATH140:"B",CHEM131:"A",CHEM132:"B",BSCI170:"A",BSCI171:"A",ENGL101:"A",PSYC100:"B"},now:["MATH141"]},
+  new:{name:"Blank",desc:"Build your own",stand:"FRESH",courses:{},now:[]},
+};
+const SCEN={maya:"Strong biology junior: most upper-level BSCI courses should open up.",leo:"Economics sophomore: core ECON done, some 400-level ECON needs more stats.",ana:"Info-science junior, currently taking INST301: shows courses that accept “taking it now”.",sam:"Engineering sophomore with MATH246 in progress.",priya:"Chemistry junior with instructor permission, but a C+ in CHEM231. Try CHEM389, which needs B-: change her grade to B and watch it flip.",jordan:"First-year student: only intro courses done, so most courses say Not yet.",new:"Empty transcript. Add courses below and pick any course to see what is missing."};
+const MAJOR={maya:"Biological Sciences",leo:"Economics",ana:"Information Science",sam:"Mechanical Engineering",priya:"Chemistry",jordan:"Undeclared",new:"—"};
+const PEOPLE=PEOPLE0;
+const EX=[["BSCI437","maya"],["ECON305","leo"],["INST389","ana"],["CHEM389","priya"],["CHEM481","sam"],["BSCI330","jordan"]];
+const CREDITS=DATA.credits||{};
+const PTS={"A+":4,"A":4,"A-":3.7,"B+":3.3,"B":3,"B-":2.7,"C+":2.3,"C":2,"C-":1.7,"D+":1.3,"D":1,"D-":.7,"F":0};
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const $=s=>document.querySelector(s);
-const st={id:"S0123",sys:"lora_cd",t:{courses:{},now:[],flags:[]},timer:null};
+const st={who:"maya",course:"BSCI437",sys:"lora_cd",stu:null,extra:[],timer:null,busy:null};
 
-/* formula parser (same syntax as src/prereq/dsl.py) */
+/* the formula language (same syntax as src/prereq/dsl.py) */
 function parse(s){
   if(typeof s!=="string") return null;
   try{
@@ -157,7 +230,12 @@ function parse(s){
 }
 const leaves=(n,o=[])=>{ if(n.args) n.args.forEach(a=>leaves(a,o)); else o.push(n); return o; };
 
-/* checker (same rules as src/prereq/executor.py) */
+/* the checker (same rules as src/prereq/executor.py) */
+function transcript(){
+  const s=st.stu; const flags=[...st.extra];
+  const k=STAND.indexOf(s.stand); STAND.forEach((x,i)=>{ if(i<=k) flags.push("STANDING:"+x); });
+  return {courses:s.courses, now:s.now, flags};
+}
 const courseOk=(n,t)=>{ const g=t.courses[n.code]; return (g in RANK && RANK[g]>=(n.g?RANK[n.g]:0)) || (n.c && t.now.includes(n.code)); };
 const wild=(n,t)=>Object.entries(t.courses).filter(([c,g])=>g in RANK && c.slice(0,4)===n.d && +c.slice(4,7)>=n.lo && +c.slice(4,7)<=n.hi).map(([c])=>c);
 function ev(n,t){
@@ -168,101 +246,142 @@ function ev(n,t){
   if(n.op==="NOF"){ const s=new Set(); let x=0; for(const a of n.args){ if(a.op==="COURSE"){ if(courseOk(a,t)) s.add(a.code); } else if(a.op==="WILD") wild(a,t).forEach(c=>s.add(c)); else x+=ev(a,t)?1:0; } return s.size+x>=n.k; }
   return t.flags.includes(n.key);
 }
-
-/* formula -> plain English */
+function leafText(n){
+  if(n.op==="COURSE") return `${n.code}${n.g?` (${n.g} or better)`:""}${n.c?" (or taking it now)":""}`;
+  if(n.op==="WILD") return `any ${n.d} ${n.lo}${n.hi>=999?"+":"–"+n.hi} course`;
+  return FLAG[n.key]||n.key;
+}
+function missing(n,t){
+  if(ev(n,t)) return [];
+  if(n.op==="AND") return n.args.flatMap(a=>missing(a,t));
+  if(n.op==="OR") return ["one of: "+n.args.map(a=>a.args?"("+leaves(a).map(leafText).join(" + ")+")":leafText(a)).join(" or ")];
+  if(n.op==="NOF") return [`${n.k} of: `+leaves(n).map(leafText).join(", ")];
+  return [leafText(n)];
+}
 function english(n,t,top){
-  const mark = t ? (ev(n,t)?' class="y"':' class="n"') : "";
+  const mark = ev(n,t)?' class="y"':' class="n"';
   if(!n.args){
     let s;
-    if(n.op==="COURSE") s=`<span class="c" title="${esc(TITLES[n.code]||"")}">${n.code}</span>${n.g?` <span class="g">with ${n.g} or better</span>`:""}${n.c?" (or taking it at the same time)":""}`;
+    if(n.op==="COURSE"){ const have=t.courses[n.code]||(t.now.includes(n.code)?"taking now":"");
+      s=`<span class="c" title="${esc(TITLES[n.code]||"")}">${n.code}</span>${n.g?` <span class="g">${n.g} or better</span>`:""}${n.c?" (or taking it now)":""}${have?` <span class="small">· has ${esc(have)}</span>`:""}`; }
     else if(n.op==="WILD") s=`any <span class="c">${n.d}</span> course numbered ${n.lo}${n.hi>=999?" or higher":`–${n.hi}`}`;
     else s=`<span class="f">${esc(FLAG[n.key]||n.key)}</span>`;
-    return top?`<div>You need ${s}.</div>`:`<li${mark}>${s}</li>`;
+    return top?`<ul><li${mark}>${s}</li></ul>`:`<li${mark}>${s}</li>`;
   }
   const head = n.op==="AND"?"<span class='k'>all</span> of these":n.op==="OR"?"<span class='k'>one</span> of these":`<span class='k'>at least ${n.k}</span> of these`;
   const body=`<ul>${n.args.map(a=>english(a,t,false)).join("")}</ul>`;
-  return top?`<div>You need ${head}:</div>${body}`:`<li${mark}>${head}:${body}</li>`;
+  return top?`<div>Needs ${head}:</div>${body}`:`<li${mark}>${head}:${body}</li>`;
 }
+const fmt=s=>esc(s).replace(/\b(AND|OR|NOF|COURSE|WILD|PERMISSION|STANDING|OTHER)(?=\()/g,'<span class="op">$1</span>').replace(/\b([A-Z]{4}\d{3}[A-Z]?)\b/g,'<span class="cd">$1</span>');
 
-/* rendering */
-function fmt(s){ return esc(s).replace(/\b(AND|OR|NOF|COURSE|WILD|PERMISSION|STANDING|OTHER)(?=\()/g,'<span class="op">$1</span>').replace(/\b([A-Z]{4}\d{3}[A-Z]?)\b/g,'<span class="cd">$1</span>'); }
-function typeOut(text){
-  clearInterval(st.timer); const el=$("#formula"); let i=0;
-  if(typeof text!=="string"){ el.innerHTML='<span style="color:#94a3b8">(no output)</span>'; return; }
-  const step=Math.max(2,Math.ceil(text.length/45));
-  st.timer=setInterval(()=>{ i=Math.min(text.length,i+step); el.innerHTML=fmt(text.slice(0,i))+(i<text.length?'<span class="cur"></span>':""); if(i>=text.length) clearInterval(st.timer); },22);
+/* student panel */
+function setPerson(k){ st.who=k; const p=PEOPLE[k]; st.stu={stand:p.stand,courses:{...p.courses},now:[...p.now]}; st.extra=[...(p.extra||[])]; drawStudent(); }
+function drawStudent(){
+  $("#people").innerHTML=Object.entries(PEOPLE).map(([k,p])=>`<button class="person ${st.who===k?"on":""}" data-p="${k}"><b>${p.name}</b><span>${p.desc}</span></button>`).join("");
+  const s=st.stu; const rows=[...Object.keys(s.courses),...s.now.filter(c=>!(c in s.courses))];
+  const sel=c=>{ const cur=s.now.includes(c)?"now":s.courses[c]; return `<select data-c="${c}" aria-label="Grade in ${c}">${PICK.map(g=>`<option value="${g}" ${g===cur?"selected":""}>${g==="now"?"taking now":g==="F"?"F (failed)":g}</option>`).join("")}</select>`; };
+  const done=Object.keys(s.courses), terms=["Fall 2024","Spring 2025","Fall 2025","Spring 2026"];
+  const per=Math.max(4,Math.ceil(done.length/terms.length));
+  const line=c=>`<tr><td class="c">${c}</td><td class="t">${esc(TITLES[c]||"")}</td><td class="cr">${esc(CREDITS[c]||"")}${CREDITS[c]?" cr":""}</td><td>${sel(c)}</td><td><button class="x" data-del="${c}" title="Remove ${c}">×</button></td></tr>`;
+  let html="";
+  for(let i=0;i<done.length;i+=per){ html+=`<tr><td colspan="5" class="term">${terms[Math.min(terms.length-1,i/per|0)]}</td></tr>`+done.slice(i,i+per).map(line).join(""); }
+  const now=s.now.filter(c=>!(c in s.courses));
+  if(now.length) html+=`<tr><td colspan="5" class="term">Fall 2026 (in progress)</td></tr>`+now.map(line).join("");
+  $("#tr").innerHTML = html || `<tr><td class="t" style="padding:14px">No courses yet. Add some below.</td></tr>`;
+  const g=done.filter(c=>s.courses[c] in PTS); const gpa=g.length?(g.reduce((a,c)=>a+PTS[s.courses[c]],0)/g.length).toFixed(2):"—";
+  $("#doch").innerHTML=`<b>${esc(PEOPLE[st.who].name)}</b><span>Major: ${esc(MAJOR[st.who]||"—")}</span><span>Standing: ${({FRESH:"Freshman",SOPH:"Sophomore",JUNIOR:"Junior",SENIOR:"Senior",GRAD:"Graduate"})[s.stand]}</span><span>GPA ${gpa}</span><span>${done.length} completed${now.length?`, ${now.length} in progress`:""}</span>`;
+  $("#scen").innerHTML=`<b>Scenario:</b> ${esc(SCEN[st.who]||"")}`;
+  $("#flags").innerHTML = `<label>Standing <select id="stand">${STAND.map(x=>`<option value="${x}" ${s.stand===x?"selected":""}>${({FRESH:"Freshman",SOPH:"Sophomore",JUNIOR:"Junior",SENIOR:"Senior",GRAD:"Graduate"})[x]}</option>`).join("")}</select></label>`
+    + ["PERMISSION:DEPT","PERMISSION:INSTR","OTHER:PROGRAM","OTHER:EXAM","OTHER:MISC"].map(f=>`<label><input type="checkbox" data-f="${f}" ${st.extra.includes(f)?"checked":""}>${FLAG[f]}</label>`).join("");
 }
-function drawSys(){
-  $("#sys").innerHTML=Object.entries(SYS).map(([k,n])=>`<button data-k="${k}" title="${SYSTIP[k]}" class="${st.sys===k?"on":""}">${n}</button>`).join("");
+$("#newg").innerHTML=PICK.map(g=>`<option value="${g}" ${g==="B"?"selected":""}>${g==="now"?"taking now":g}</option>`).join("");
+$("#people").addEventListener("click",e=>{ const b=e.target.closest("[data-p]"); if(b){ setPerson(b.dataset.p); decide(false); } });
+$("#tr").addEventListener("change",e=>{ const s=e.target.closest("select[data-c]"); if(!s) return; const c=s.dataset.c, v=s.value;
+  delete st.stu.courses[c]; st.stu.now=st.stu.now.filter(x=>x!==c); if(v==="now") st.stu.now.push(c); else st.stu.courses[c]=v; decide(false); });
+$("#tr").addEventListener("click",e=>{ const b=e.target.closest("[data-del]"); if(!b) return; const c=b.dataset.del; delete st.stu.courses[c]; st.stu.now=st.stu.now.filter(x=>x!==c); drawStudent(); decide(false); });
+$("#flags").addEventListener("change",e=>{ if(e.target.id==="stand") st.stu.stand=e.target.value;
+  const f=e.target.dataset.f; if(f) st.extra=e.target.checked?[...st.extra,f]:st.extra.filter(x=>x!==f); decide(false); });
+function addCourse(){ const c=$("#newc").value.trim().toUpperCase().replace(/\s+/g,""); const g=$("#newg").value;
+  if(!/^[A-Z]{4}\d{3}[A-Z]?$/.test(c)){ $("#newc").style.borderColor="var(--bad)"; $("#newc").value=""; $("#newc").placeholder="Use a code like MATH140"; return; }
+  $("#newc").style.borderColor=""; delete st.stu.courses[c]; st.stu.now=st.stu.now.filter(x=>x!==c); if(g==="now") st.stu.now.push(c); else st.stu.courses[c]=g;
+  $("#newc").value=""; drawStudent(); decide(false); }
+$("#addc").onclick=addCourse; $("#newc").addEventListener("keydown",e=>{ if(e.key==="Enter") addCourse(); });
+
+/* course panel + answer */
+function eligibleList(){ const t=transcript(); return ROWS.filter(r=>{ const n=parse(r.sys[st.sys].pred); return n&&ev(n,t); }); }
+function setCourse(c){ st.course=c; $("#q").value=""; $("#sug").classList.remove("on"); decide(true); }
+function decide(animate){
+  const r=BYC[st.course]; const e=r.sys[st.sys]; const n=parse(e.pred); const t=transcript();
+  const who=PEOPLE[st.who].name; drawCatalog();
+  $("#course").innerHTML=`<h2>${r.course}</h2><div class="tt">${esc(TITLES[r.course]||"")}</div>`;
+  $("#sentence").innerHTML=`“${esc(r.text)}”`;
+  $("#sys").innerHTML=Object.entries(SYS).map(([k,v])=>`<button data-k="${k}" title="${esc(SYSTIP[k])}" class="${st.sys===k?"on":""}">${v}</button>`).join("");
+  const vt={eq:"✓ Matches the human label",neq:"✗ Differs from the human label",invalid:"⚠ Not a valid formula"}[e.v]||"";
+  $("#match").innerHTML=`<span class="badge ${e.v}">${vt}</span>`;
+  const show=()=>{
+    if(!n){ $("#answer").innerHTML=`<div class="verdict x"><div class="ic">?</div><div><b>Can't decide</b><span>This parser didn't produce valid logic for this sentence. Switch to the fine-tuned LLM + grammar, which always does.</span></div></div>`;
+      $("#english").innerHTML=`<p class="small">No valid formula to check.</p>`; drawCan(); return; }
+    const ok=ev(n,t); const miss=missing(n,t);
+    const g=parse(r.gold); const disagree = g && ev(g,t)!==ok;
+    $("#answer").innerHTML=`<div class="verdict ${ok?"y":"n"}"><div class="ic">${ok?"✓":"✗"}</div><div><b>${ok?`Yes, ${esc(who)} can take ${r.course}`:`Not yet`}</b><span>${ok?"Every prerequisite is met.":"Still needs: "+esc(miss.join("; "))+"."}</span></div></div>`
+      + (disagree?`<div class="warn">Heads-up: the human-written formula gives the opposite answer for this student. The parser misread this sentence, which is exactly the kind of error the project measures.</div>`:"");
+    $("#english").innerHTML=english(n,t,true);
+    drawCan();
+  };
+  clearInterval(st.timer); clearTimeout(st.busy);
+  if(animate && typeof e.pred==="string"){
+    $("#answer").innerHTML=`<div class="verdict w"><div class="ic">◐</div><div><b>Checking…</b><div class="pipeline"><span id="p1" class="on">Reading the catalog sentence</span><span id="p2">Parsing with the model</span><span id="p3">Checking the transcript</span></div></div></div>`;
+    $("#english").innerHTML=""; let i=0; const txt=e.pred; const stepN=Math.max(2,Math.ceil(txt.length/40));
+    $("#formula").innerHTML='<span class="cur"></span>';
+    st.busy=setTimeout(()=>{ const p1=$("#p1"),p2=$("#p2"); if(p1){p1.className="done"; p2.className="on";}
+      st.timer=setInterval(()=>{ i=Math.min(txt.length,i+stepN); $("#formula").innerHTML=fmt(txt.slice(0,i))+(i<txt.length?'<span class="cur"></span>':"");
+        if(i>=txt.length){ clearInterval(st.timer); const p2b=$("#p2"),p3=$("#p3"); if(p2b){p2b.className="done"; p3.className="on";} st.busy=setTimeout(show,350); } },22); },350);
+  } else { $("#formula").innerHTML = typeof e.pred==="string"?fmt(e.pred):'<span style="color:#94a3b8">(no output)</span>'; show(); }
 }
-function drawOutput(animate){
-  const r=BY[st.id], e=r.sys[st.sys], n=parse(e.pred);
-  if(animate) typeOut(e.pred); else $("#formula").innerHTML=fmt(e.pred||"");
-  const vt={eq:"✓ Matches the human label",neq:"✗ Means something different from the human label",invalid:"⚠ Not a valid formula"}[e.v]||"";
-  $("#verdict").innerHTML=`<span class="badge ${e.v}">${vt}</span>${e.v!=="eq"?`<details><summary>Show the human label</summary><div class="gold">${esc(r.gold)}</div></details>`:""}`;
-  $("#english").innerHTML = n ? `<div class="lab" style="margin-top:16px">In plain English</div>${english(n,st.t,true)}` : `<p style="color:var(--muted);font-size:14px">This output is not a valid formula, so it cannot be read or checked. Switch to “LLM + grammar”, which always produces a valid one.</p>`;
+let dept="All";
+function drawCatalog(){
+  const t=transcript(); const q=($("#cq").value||"").trim().toLowerCase(); const only=$("#only").checked;
+  const depts=["All",...[...new Set(ROWS.map(r=>r.course.slice(0,4)))].sort()];
+  $("#depts").innerHTML=depts.map(d=>`<button data-d="${d}" class="${d===dept?"on":""}">${d}</button>`).join("");
+  let yes=0;
+  const items=ROWS.map(r=>{ const n=parse(r.sys[st.sys].pred); const ok=n?ev(n,t):null; if(ok) yes++; return [r,ok]; })
+    .filter(([r,ok])=>(dept==="All"||r.course.startsWith(dept)) && (!q||r.course.toLowerCase().includes(q)||(TITLES[r.course]||"").toLowerCase().includes(q)) && (!only||ok))
+    .sort((a,b)=>(b[1]===true)-(a[1]===true)||a[0].course.localeCompare(b[0].course));
+  $("#tally").textContent=`${esc(PEOPLE[st.who].name)} can take ${yes} of ${ROWS.length} courses`;
+  $("#clist").innerHTML=items.map(([r,ok])=>`<button class="crow ${r.course===st.course?"sel":""}" data-c="${r.course}" title="${esc(r.text)}"><b>${r.course}</b><span class="t">${esc(TITLES[r.course]||"")}</span><i class="${ok===null?"na":ok?"yes":"no"}">${ok===null?"can't tell":ok?"✓ Eligible":"Not yet"}</i></button>`).join("")||'<span class="small">No courses match.</span>';
 }
-function drawCheck(){
-  const r=BY[st.id], n=parse(r.sys[st.sys].pred)||parse(r.gold);
-  const codes=new Set(), wilds=[], flags=new Set(); // in the order they appear
-  for(const f of [r.gold, r.sys[st.sys].pred]){ const p=parse(f); if(!p) continue;
-    for(const l of leaves(p)){ if(l.op==="COURSE") codes.add(l.code); else if(l.op==="WILD"){ if(!wilds.some(w=>w.d===l.d&&w.lo===l.lo)) wilds.push(l);} else flags.add(l.key); } }
-  const opt=(code)=>{ const cur=st.t.now.includes(code)?"now":(st.t.courses[code]||"");
-    return `<select data-code="${code}">${[["","not taken"],["A","passed, A"],["B","passed, B"],["C","passed, C"],["C-","passed, C-"],["D","passed, D"],["F","failed"],["now","taking it now"]].map(([v,l])=>`<option value="${v}" ${v===cur?"selected":""}>${l}</option>`).join("")}</select>`; };
-  $("#check").innerHTML = `<div style="font-size:14px;color:var(--ink2);margin-bottom:6px">Set what the student has done. The answer at the bottom uses the formula on the left.</div>
-    <div style="display:flex;gap:8px;margin-bottom:4px"><button class="chip" id="allP">Passed everything</button><button class="chip" id="reset">Reset</button></div>`
-    + [...codes].map(c=>`<div class="trow"><div class="nm"><b>${c}</b><span>${esc(TITLES[c]||"")}</span></div>${opt(c)}</div>`).join("")
-    + wilds.map(w=>{ const code=`${w.d}${w.lo}W`; return `<div class="trow"><div class="nm"><b>Any ${w.d} ${w.lo}${w.hi>=999?"+":"–"+w.hi}</b><span>a course in that range</span></div>${opt(code)}</div>`; }).join("")
-    + [...flags].map(f=>`<label class="flag"><input type="checkbox" data-flag="${f}" ${st.t.flags.includes(f)?"checked":""}>${esc(FLAG[f]||f)}</label>`).join("");
-  $("#allP").onclick=()=>{ st.t={courses:Object.fromEntries([...codes].map(c=>[c,"A"]).concat(wilds.map(w=>[`${w.d}${w.lo}W`,"A"]))),now:[],flags:[...flags]}; drawOutput(false); drawCheck(); };
-  $("#reset").onclick=()=>{ st.t={courses:{},now:[],flags:[]}; drawOutput(false); drawCheck(); };
-  drawResult();
+$("#depts").addEventListener("click",e=>{ const b=e.target.closest("[data-d]"); if(b){ dept=b.dataset.d; drawCatalog(); } });
+$("#cq").addEventListener("input",drawCatalog); $("#only").addEventListener("change",drawCatalog);
+$("#clist").addEventListener("click",e=>{ const b=e.target.closest("[data-c]"); if(b){ setCourse(b.dataset.c); document.querySelector(".top").scrollIntoView({behavior:"smooth"}); } });
+function drawCan(){
+  drawCatalog();
+  const L=eligibleList(); const who=PEOPLE[st.who].name;
+  $("#can").innerHTML="";
 }
-function drawResult(){
-  const r=BY[st.id], n=parse(r.sys[st.sys].pred);
-  if(!n){ $("#result").innerHTML=`<div class="verdict x"><div class="ic">?</div><div><b>Can't decide</b><span>The output isn't a valid formula.</span></div></div>`; return; }
-  const ok=ev(n,st.t);
-  let missing="";
-  if(!ok){ const parts = n.op==="AND"? n.args.filter(a=>!ev(a,st.t)) : [n];
-    missing = `Still missing: ${parts.map(p=>p.args?(p.op==="OR"?"one of "+leaves(p).map(l=>l.code||l.d||FLAG[l.key]).join(" / "):"a group of requirements"):(p.code||(p.d?`any ${p.d} ${p.lo}+`:FLAG[p.key]))).join("; ")}.`; }
-  $("#result").innerHTML=`<div class="verdict ${ok?"y":"n"}"><div class="ic">${ok?"✓":"✗"}</div><div><b>${ok?"Yes, eligible to register":"Not yet"}</b><span>${ok?"Every requirement in the formula is met.":esc(missing)}</span></div></div>`;
-}
-function load(id, animate=true){
-  st.id=id; st.t={courses:{},now:[],flags:[]};
-  const r=BY[id]; $("#q").value="";
-  $("#sent").innerHTML=`“${esc(r.text)}”<small>${r.course}${TITLES[r.course]?" · "+esc(TITLES[r.course]):""} · prerequisite from the UMD catalog</small>`;
-  drawOutput(animate); drawCheck();
-}
-/* events */
-$("#sys").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; st.sys=b.dataset.k; drawSys(); drawOutput(true); drawCheck(); });
-$("#check").addEventListener("change",e=>{
-  const s=e.target.closest("select"); const c=e.target.closest("input[data-flag]");
-  if(s){ const code=s.dataset.code, v=s.value; delete st.t.courses[code]; st.t.now=st.t.now.filter(x=>x!==code); if(v==="now") st.t.now.push(code); else if(v) st.t.courses[code]=v; }
-  if(c){ const f=c.dataset.flag; st.t.flags=c.checked?[...st.t.flags,f]:st.t.flags.filter(x=>x!==f); }
-  drawOutput(false); drawResult();
-});
-let hl=0, hits=[];
+$("#can").addEventListener("click",e=>{ const b=e.target.closest("[data-c]"); if(b) setCourse(b.dataset.c); });
+$("#sys").addEventListener("click",e=>{ const b=e.target.closest("[data-k]"); if(b){ st.sys=b.dataset.k; decide(true); } });
+let hl=0;
 function suggest(){
   const q=$("#q").value.trim().toLowerCase(); const box=$("#sug");
   if(!q){ box.classList.remove("on"); return; }
-  hits=ROWS.filter(r=>r.id.toLowerCase()===q||r.text.toLowerCase().includes(q)||r.course.toLowerCase().includes(q)).slice(0,30); hl=0;
-  box.innerHTML = hits.length ? hits.map((r,i)=>`<div data-id="${r.id}" class="${i===hl?"hl":""}"><b>${r.course}</b>${esc(r.text.length>120?r.text.slice(0,120)+"…":r.text)}</div>`).join("")
-    : `<div style="cursor:default;color:var(--muted)">No match. This offline demo has model outputs for 280 catalog sentences; try a department code like CHEM or a word like “permission”.</div>`;
+  const t=transcript();
+  const hits=ROWS.filter(r=>r.course.toLowerCase().includes(q)||(TITLES[r.course]||"").toLowerCase().includes(q)).slice(0,40); hl=0;
+  box.innerHTML = hits.length ? hits.map((r,i)=>{ const n=parse(r.sys[st.sys].pred); const ok=n&&ev(n,t);
+      return `<div data-c="${r.course}" class="${i===hl?"hl":""}"><b>${r.course}</b><span>${esc(TITLES[r.course]||"")}</span><i class="${ok?"yes":"no"}">${ok?"eligible":"not yet"}</i></div>`; }).join("")
+    : `<div style="cursor:default;color:var(--muted)">No match among the 280 demo courses. Try a department like CHEM, BSCI, ECON, INST or ENES.</div>`;
   box.classList.add("on");
 }
 $("#q").addEventListener("input",suggest);
-$("#q").addEventListener("keydown",e=>{
-  const box=$("#sug"); const items=[...box.querySelectorAll("[data-id]")];
+$("#q").addEventListener("keydown",e=>{ const items=[...$("#sug").querySelectorAll("[data-c]")];
   if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(!items.length) return; hl=(hl+(e.key==="ArrowDown"?1:-1)+items.length)%items.length; items.forEach((d,i)=>d.classList.toggle("hl",i===hl)); items[hl].scrollIntoView({block:"nearest"}); }
-  else if(e.key==="Enter"&&items[hl]){ box.classList.remove("on"); load(items[hl].dataset.id); }
-  else if(e.key==="Escape") box.classList.remove("on");
-});
-$("#sug").addEventListener("click",e=>{ const d=e.target.closest("[data-id]"); if(d){ $("#sug").classList.remove("on"); load(d.dataset.id); } });
+  else if(e.key==="Enter"&&items[hl]) setCourse(items[hl].dataset.c);
+  else if(e.key==="Escape") $("#sug").classList.remove("on"); });
+$("#sug").addEventListener("click",e=>{ const d=e.target.closest("[data-c]"); if(d) setCourse(d.dataset.c); });
 document.addEventListener("click",e=>{ if(!e.target.closest(".inwrap")) $("#sug").classList.remove("on"); });
-$("#ex").innerHTML=EXAMPLES.map(([id,l])=>`<button class="chip" data-id="${id}">${l}</button> `).join("");
-$("#ex").addEventListener("click",e=>{ const b=e.target.closest("[data-id]"); if(b) load(b.dataset.id); });
-$("#rnd").addEventListener("click",()=>{ const pool=ROWS.filter(r=>r.text.length>40&&r.text.length<180); load(pool[Math.floor(Math.random()*pool.length)].id); });
-drawSys(); load(st.id);
+$("#ex").innerHTML=EX.map(([c,who])=>`<button class="chip" data-c="${c}" data-who="${who}">${c} <span class="small">for ${PEOPLE[who].name}</span></button> `).join("");
+$("#ex").addEventListener("click",e=>{ const b=e.target.closest("[data-c]"); if(!b) return; if(st.who!==b.dataset.who) setPerson(b.dataset.who); setCourse(b.dataset.c); });
+$("#rnd").addEventListener("click",()=>setCourse(ROWS[Math.floor(Math.random()*ROWS.length)].course));
+setPerson("maya"); decide(true);
 }
 </script>
 </body>
