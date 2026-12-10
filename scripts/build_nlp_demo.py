@@ -35,6 +35,8 @@ from prereq.llm.prompts import LORA_INSTRUCTION, _cosine, features, select_examp
 PRED = ROOT / "experiments/preds"
 OUT = ROOT / "app/nlp_demo/index.html"
 TEMPLATE = ROOT / "app/nlp_demo/template.html"
+SIMPLE_OUT = ROOT / "app/nlp_demo/simple.html"
+SIMPLE_TEMPLATE = ROOT / "app/nlp_demo/simple_template.html"
 M = "qwen2.5-coder-1.5b"
 
 # key -> (prediction file stem without split, display name)
@@ -140,6 +142,10 @@ def token_spans(text):
 def main():
     universe = SimpleUniverse.from_jsonl(ROOT / "data/catalog/courses.jsonl")
     catalog = {r["code"]: r["title"] for r in read_jsonl(ROOT / "data/catalog/courses.jsonl")}
+    credits = {
+        r["code"]: r.get("credits", "")
+        for r in read_jsonl(ROOT / "data/catalog/courses.jsonl")
+    }
     gold_rows = read_jsonl(ROOT / "data/gold/gold_v1.jsonl")
     train_pool = [
         Example(r["id"], r["text"], r["gold"]) for r in gold_rows if r["split"] == "train"
@@ -231,6 +237,24 @@ def main():
     html = TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
     OUT.write_text(html, encoding="utf-8")
     print(f"wrote {OUT.relative_to(ROOT)} ({len(html) / 1e6:.1f} MB)", file=sys.stderr)
+
+    # The one-screen input -> output demo uses a small subset of the same data.
+    keep = ("rules", "fewshot", "lora", "lora_cd")
+    simple = {
+        "rows": [
+            {
+                "id": r["id"], "course": r["course"], "text": r["text"], "gold": r["gold"],
+                "sys": {k: {"pred": r["sys"][k]["pred"], "v": r["sys"][k]["v"]} for k in keep},
+            }
+            for r in rows
+        ],
+        "titles": catalog,
+        "credits": credits,
+    }  # fmt: skip
+    blob = json.dumps(simple, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
+    html = SIMPLE_TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
+    SIMPLE_OUT.write_text(html, encoding="utf-8")
+    print(f"wrote {SIMPLE_OUT.relative_to(ROOT)} ({len(html) / 1e6:.2f} MB)", file=sys.stderr)
 
 
 if __name__ == "__main__":
