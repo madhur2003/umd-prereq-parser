@@ -125,9 +125,26 @@ mark[data-s]:after{font:700 12px/1 var(--sans);margin-left:3px;vertical-align:2p
 .verdict{margin-top:20px;padding:4px 0 4px 18px;border-left:5px solid var(--rule);opacity:1;transform:none;transition:opacity 240ms var(--ease-out),transform 240ms var(--ease-out)}
 .verdict.pending{opacity:0;transform:translateY(6px)}
 .verdict.y{border-color:var(--met)}.verdict.n{border-color:var(--unmet)}.verdict.x{border-color:var(--muted)}
-.verdict b{display:block;font:600 clamp(24px,3vw,30px)/1.15 var(--serif)}
-.verdict.y b{color:var(--met)}.verdict.n b{color:var(--unmet)}
+.verdict>b{display:block;font:600 clamp(24px,3vw,30px)/1.15 var(--serif)}
+.verdict.y>b{color:var(--met)}.verdict.n>b{color:var(--unmet)}
+.verdict li b{font:600 14.5px var(--mono)}
 .verdict p{margin:6px 0 0;font-size:15.5px;color:var(--ink2);max-width:62ch}
+.verdict ul.miss{margin:4px 0 0;padding-left:20px;font-size:15.5px;color:var(--ink2)}
+.verdict ul.miss li{margin:2px 0}
+.verdict ul.steps,.verdict ol.paths{margin:6px 0 0;padding-left:20px;font-size:15.5px;color:var(--ink);max-width:62ch}
+.verdict ol.paths{list-style:none;padding:0}
+.verdict li{margin:4px 0}
+.verdict li ul{margin:2px 0 4px;padding-left:20px}
+.verdict ul.alt>li::marker{content:"or  ";color:var(--muted);font-size:13px}
+.verdict ul.alt>li:first-child::marker{content:"";}
+.verdict li.path{border-top:1px solid var(--rule);padding:8px 0 2px}
+.verdict li.path:first-child{border-top:0;padding-top:2px}
+.verdict .pl{display:block;font-size:13px;font-weight:600;color:var(--muted)}
+.verdict li.ok{color:var(--muted)}
+.verdict li.ok::marker{content:"✓  ";color:var(--met)}
+.verdict .ttl{color:var(--muted);font-size:13.5px}
+.verdict li b.gr{font:600 15px var(--sans);color:var(--unmet)}
+.verdict .has{color:var(--muted);font-size:13.5px}
 .warn{margin-top:12px;font-size:14px;background:#fff6d6;border-radius:6px;padding:9px 12px;color:#5c4400;max-width:62ch}
 
 /* under the hood */
@@ -247,7 +264,7 @@ const SYSTIP={lora_cd:"Qwen2.5-Coder-1.5B with a LoRA adapter. A grammar blocks 
 const GRADES=["D-","D","D+","C-","C","C+","B-","B","B+","A-","A","A+"], RANK=Object.fromEntries(GRADES.map((g,i)=>[g,i]));
 const PICK=["A+","A","A-","B+","B","B-","C+","C","C-","D+","D","D-","F","now"];
 const LABELS={PERMISSION:["DEPT","INSTR"],STANDING:["FRESH","SOPH","JUNIOR","SENIOR","GRAD"],OTHER:["PROGRAM","EXAM","MISC"]};
-const FLAG={"PERMISSION:DEPT":"Department permission","PERMISSION:INSTR":"Instructor permission","STANDING:FRESH":"Freshman standing","STANDING:SOPH":"Sophomore standing","STANDING:JUNIOR":"Junior standing","STANDING:SENIOR":"Senior standing","STANDING:GRAD":"Graduate standing","OTHER:PROGRAM":"Admitted to the program","OTHER:EXAM":"Required exam or placement score","OTHER:MISC":"Other condition in the catalog note"};
+const FLAG={"PERMISSION:DEPT":"Department permission","PERMISSION:INSTR":"Instructor permission","STANDING:FRESH":"Freshman standing","STANDING:SOPH":"Sophomore standing","STANDING:JUNIOR":"Junior standing","STANDING:SENIOR":"Senior standing","STANDING:GRAD":"Graduate standing","OTHER:PROGRAM":"Admitted to the program","OTHER:EXAM":"Required placement exam","OTHER:MISC":"Other condition in the catalog note"};
 const STAND=["FRESH","SOPH","JUNIOR","SENIOR","GRAD"], STANDN={FRESH:"Freshman",SOPH:"Sophomore",JUNIOR:"Junior",SENIOR:"Senior",GRAD:"Graduate"};
 const PEOPLE={
   maya:{name:"Maya",desc:"Biology junior",stand:"JUNIOR",courses:{BSCI160:"A",BSCI161:"A",BSCI170:"B+",BSCI171:"B",BSCI330:"B",BSCI331:"B-",BSCI222:"B",BIOE120:"B",CHEM131:"B",CHEM132:"B",CHEM135:"B",CHEM136:"B+",CHEM231:"C+",CHEM232:"B",CHEM241:"C",CHEM242:"B",MATH140:"B",MATH141:"C+"},now:[]},
@@ -311,12 +328,65 @@ function leafText(n){
   if(n.op==="WILD") return `any ${n.d} ${n.lo}${n.hi>=999?"+":"–"+n.hi} course`;
   return FLAG[n.key]||n.key;
 }
+/* describe a requirement without losing its grouping: a group inside a different kind of group gets brackets */
+function describe(n,parent){
+  if(!n.args) return leafText(n);
+  if(n.op==="NOF"){ const s=`${n.k} of: `+n.args.map(a=>describe(a,"NOF")).join(", "); return parent?`(${s})`:s; }
+  if(!parent&&n.op==="OR") return n.args.map(a=>describe(a,"TOP")).join("; or ");
+  const s=n.args.map(a=>describe(a,n.op)).join(n.op==="AND"?" and ":" or ");
+  return parent&&parent!=="TOP"&&parent!==n.op?`(${s})`:s;
+}
 function missing(n,t){
   if(ev(n,t)) return [];
   if(n.op==="AND") return n.args.flatMap(a=>missing(a,t));
-  if(n.op==="OR") return ["one of "+n.args.map(a=>a.args?"("+leaves(a).map(leafText).join(" and ")+")":leafText(a)).join(" or ")];
-  if(n.op==="NOF") return [`${n.k} of `+leaves(n).map(leafText).join(", ")];
+  if(n.op==="OR"||n.op==="NOF") return [describe(n,null)];
   return [leafText(n)];
+}
+/* the advice: what is left to do, as a tree of steps (used for the "Not yet" answer) */
+function nofCount(n,t){ const c=new Set(); let x=0; for(const a of n.args){ if(a.op==="COURSE"){ if(courseOk(a,t)) c.add(a.code); } else if(a.op==="WILD") wild(a,t).forEach(v=>c.add(v)); else x+=ev(a,t)?1:0; } return c.size+x; }
+const nofMax=n=>n.args.reduce((a,x)=>a+(x.op==="WILD"?x.hi-x.lo+1:1),0);
+function need(n,t){
+  if(ev(n,t)) return {kind:"done",n};
+  if(!n.args) return {kind:"do",n};
+  if(n.op==="AND") return {kind:"all",items:n.args.map(a=>need(a,t)).flatMap(x=>x.kind==="all"?x.items:[x])};
+  if(n.op==="OR") return {kind:"any",items:n.args.map(a=>need(a,t))};
+  if(n.k>nofMax(n)) return {kind:"impossible",n};
+  return {kind:"nof",k:n.k,more:Math.max(1,n.k-nofCount(n,t)),items:n.args.map(a=>a.op==="WILD"?{kind:"do",n:a}:need(a,t))};
+}
+const ACT={"PERMISSION:DEPT":"Get permission from the department","PERMISSION:INSTR":"Get permission from the instructor","STANDING:FRESH":"Have freshman standing","STANDING:SOPH":"Reach sophomore standing","STANDING:JUNIOR":"Reach junior standing","STANDING:SENIOR":"Reach senior standing","STANDING:GRAD":"Be a graduate student","OTHER:PROGRAM":"Be admitted to the program","OTHER:EXAM":"Pass the required placement exam","OTHER:MISC":"Meet the other condition written in the catalog sentence above"};
+const ttl=c=>TITLES[c]?` <span class="ttl">${esc(TITLES[c])}</span>`:"";
+function action(n,t){
+  if(n.op==="COURSE"){ const have=t.courses[n.code], now=t.now.includes(n.code), g=n.g?` with a <b class="gr">${n.g} or better</b>`:"";
+    if(have && have in RANK) return `Retake <b>${n.code}</b>${ttl(n.code)}${g} <span class="has">(has ${esc(have)})</span>`;
+    if(have==="F") return `Retake <b>${n.code}</b>${ttl(n.code)}${g||" and pass it"} <span class="has">(has F)</span>`;
+    if(now) return `Finish <b>${n.code}</b>${ttl(n.code)}${g||" and pass it"} <span class="has">(taking it now)</span>`;
+    return `${n.c?"Take or enroll in":"Take"} <b>${n.code}</b>${ttl(n.code)}${g}`; }
+  if(n.op==="WILD") return `Take any <b>${n.d}</b> course numbered ${n.lo}${n.hi>=999?" or higher":`–${n.hi}`}`;
+  return ACT[n.key]||FLAG[n.key]||n.key;
+}
+function doneText(n,t){
+  if(n.op==="COURSE"){ const have=t.courses[n.code]||(t.now.includes(n.code)?"taking now":""); return `<b>${n.code}</b> <span class="has">(${esc(have)})</span>`; }
+  if(!n.args) return esc(leafText(n));
+  return esc(describe(n,null));
+}
+function stepHTML(x,t){
+  if(x.kind==="done") return `<li class="ok">Already has ${doneText(x.n,t)}</li>`;
+  if(x.kind==="do") return `<li>${action(x.n,t)}</li>`;
+  if(x.kind==="all") return `<li>Do all of these:<ul>${x.items.map(i=>stepHTML(i,t)).join("")}</ul></li>`;
+  if(x.kind==="any") return `<li>Do one of these:<ul class="alt">${x.items.map(i=>stepHTML(i,t)).join("")}</ul></li>`;
+  if(x.kind==="impossible") return `<li>Nothing: this formula asks for ${x.n.k} courses where at most ${nofMax(x.n)} can count, so no student can meet it. The parser probably misread a credit count. Try another parser.</li>`;
+  const open=x.items.filter(i=>i.kind!=="done");
+  if(open.length===1&&open[0].kind==="do"&&open[0].n.op==="WILD"){ const w=open[0].n; return `<li>Take ${x.more} more <b>${w.d}</b> course${x.more>1?"s":""} numbered ${w.lo}${w.hi>=999?" or higher":`–${w.hi}`}</li>`; }
+  return `<li>Do ${x.more} more of these${x.items.some(i=>i.kind==="do"&&i.n.op==="WILD")?" (each matching course counts once)":""}:<ul>${open.map(i=>stepHTML(i,t)).join("")}</ul></li>`;
+}
+function adviceHTML(n,t,who){
+  const x=need(n,t);
+  if(x.kind==="any"){
+    const opts=x.items.map((o,i)=>`<li class="path"><span class="pl">Option ${i+1}${o.kind==="all"&&o.items.filter(j=>j.kind!=="done").length>1?": do all of these":""}</span>${o.kind==="all"?`<ul>${o.items.map(j=>stepHTML(j,t)).join("")}</ul>`:`<ul>${stepHTML(o,t)}</ul>`}</li>`).join("");
+    return `<p>${esc(who)} can qualify through any one of these options:</p><ol class="paths">${opts}</ol>`; }
+  const items=x.kind==="all"?x.items:[x];
+  const todo=items.filter(i=>i.kind!=="done"), done=items.filter(i=>i.kind==="done");
+  return `<p>To qualify, ${esc(who)} still needs to:</p><ul class="steps">${todo.map(i=>stepHTML(i,t)).join("")}${done.map(i=>stepHTML(i,t)).join("")}</ul>`;
 }
 function english(n,t,top){
   const mark = ev(n,t)?' class="y"':' class="n"';
@@ -412,7 +482,7 @@ function decide(animate){
     $("#english").innerHTML=""; }
   else{ const ok=ev(n,t); const miss=missing(n,t); const g=parse(r.gold); const disagree=g&&ev(g,t)!==ok;
     cls=ok?"y":"n";
-    html=`<b>${ok?`Yes, ${esc(who)} can take ${r.course}`:`Not yet`}</b><p>${ok?"Every prerequisite is met.":"Still needs "+esc(miss.join("; and "))+"."}</p>`
+    html=`<b>${ok?`Yes, ${esc(who)} can take ${r.course}`:`Not yet`}</b>${ok?"<p>Every prerequisite is met.</p>":adviceHTML(n,t,who)}`
       +(disagree?`<div class="warn">Heads-up: the formula a person wrote gives the opposite answer for ${esc(who)}. This parser misread the sentence, which is exactly the kind of error the project measures.</div>`:"");
     $("#english").innerHTML=english(n,t,true); }
   const finish=()=>{ ans.className="verdict "+cls; ans.innerHTML=html; cat.classList.add("lit","done"); };

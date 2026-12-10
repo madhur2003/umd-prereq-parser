@@ -251,11 +251,18 @@ function leafText(n){
   if(n.op==="WILD") return `any ${n.d} ${n.lo}${n.hi>=999?"+":"–"+n.hi} course`;
   return FLAG[n.key]||n.key;
 }
+/* describe a requirement without losing its grouping: a group inside a different kind of group gets brackets */
+function describe(n,parent){
+  if(!n.args) return leafText(n);
+  if(n.op==="NOF"){ const s=`${n.k} of: `+n.args.map(a=>describe(a,"NOF")).join(", "); return parent?`(${s})`:s; }
+  if(!parent&&n.op==="OR") return n.args.map(a=>describe(a,"TOP")).join("; or ");
+  const s=n.args.map(a=>describe(a,n.op)).join(n.op==="AND"?" and ":" or ");
+  return parent&&parent!=="TOP"&&parent!==n.op?`(${s})`:s;
+}
 function missing(n,t){
   if(ev(n,t)) return [];
   if(n.op==="AND") return n.args.flatMap(a=>missing(a,t));
-  if(n.op==="OR") return ["one of: "+n.args.map(a=>a.args?"("+leaves(a).map(leafText).join(" + ")+")":leafText(a)).join(" or ")];
-  if(n.op==="NOF") return [`${n.k} of: `+leaves(n).map(leafText).join(", ")];
+  if(n.op==="OR"||n.op==="NOF") return [describe(n,null)];
   return [leafText(n)];
 }
 function english(n,t,top){
