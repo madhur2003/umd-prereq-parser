@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prerequisite to logic</title>
+<meta name="claude:search" content="One-screen demo of a course-prerequisite parser: pick a catalog sentence and see the formula a fine-tuned small language model produced, the same rule in plain English, and an eligibility check you can click through. Clean light layout with one input box and three result panels.">
+<style>
+:root{color-scheme:light;--bg:#f5f4ef;--card:#fff;--ink:#18202f;--ink2:#3b4457;--muted:#6b7385;--line:#e3e1d8;--soft:#efede6;
+  --accent:#c8102e;--ok:#15803d;--okbg:#e7f6ec;--bad:#b91c1c;--badbg:#fdecec;--model:#7c3aed;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 var(--sans)}
+button,select,input{font:inherit}
+main{max-width:1180px;margin:0 auto;padding:32px 20px 60px}
+h1{font-size:clamp(30px,4.5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--ink2);font-size:17px;max-width:760px;margin:0 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(20,25,40,.05),0 6px 22px rgba(20,25,40,.06);padding:20px}
+.lab{font-size:12.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;display:flex;align-items:center;gap:8px}
+.lab .n{width:22px;height:22px;border-radius:50%;background:var(--ink);color:#fff;display:inline-grid;place-items:center;font-size:12px;letter-spacing:0}
+/* input */
+.inwrap{position:relative}
+#q{width:100%;font-size:19px;border:2px solid var(--line);border-radius:14px;padding:14px 16px;outline:none;background:#fff}
+#q:focus{border-color:var(--ink)}
+#sug{position:absolute;left:0;right:0;top:calc(100% + 6px);background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.15);max-height:340px;overflow:auto;z-index:5;display:none}
+#sug.on{display:block}
+#sug div{padding:10px 14px;cursor:pointer;font-size:14.5px;border-bottom:1px solid var(--soft)}
+#sug div:hover,#sug div.hl{background:var(--soft)}
+#sug b{font-family:var(--mono);font-size:12.5px;color:var(--muted);margin-right:8px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600;cursor:pointer;color:var(--ink2)}
+.chip:hover{border-color:var(--ink)}
+.go{margin-left:auto;background:var(--ink);color:#fff;border:0;border-radius:12px;padding:10px 20px;font-weight:700;cursor:pointer}
+.sentence{font-size:20px;line-height:1.6;margin:16px 0 0;padding:14px 16px;background:#faf9f5;border-left:4px solid var(--accent);border-radius:0 12px 12px 0}
+.sentence small{display:block;font-size:12.5px;color:var(--muted);margin-top:4px}
+/* output */
+.out{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:18px;margin-top:18px}
+@media(max-width:860px){.out{grid-template-columns:minmax(0,1fr)}}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;flex-wrap:wrap}
+.seg button{border:0;background:transparent;padding:6px 11px;font-size:13px;font-weight:700;color:var(--ink2);cursor:pointer;border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--ink);color:#fff}
+.formula{font-family:var(--mono);font-size:15px;line-height:1.7;background:#0f1522;color:#e2e8f0;border-radius:12px;padding:14px 16px;word-break:break-word;min-height:58px;margin-top:12px}
+.formula .op{color:#f2b705;font-weight:700}.formula .cd{color:#93c5fd;font-weight:700}
+.cur{display:inline-block;width:9px;height:17px;background:#f2b705;vertical-align:-3px;animation:b 1s steps(2) infinite}
+@keyframes b{50%{opacity:0}}
+.badge{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:4px 12px;font-weight:800;font-size:13.5px;margin-top:12px}
+.badge.eq{background:var(--okbg);color:var(--ok)}.badge.neq{background:var(--badbg);color:var(--bad)}.badge.invalid{background:#fff0e3;color:#9a3412}
+details{margin-top:10px;font-size:14px}
+details summary{cursor:pointer;color:var(--ink2);font-weight:600}
+.gold{font-family:var(--mono);font-size:13px;background:#f3fbfa;border:1px solid #9fd8d2;border-radius:10px;padding:9px 11px;margin-top:8px;word-break:break-word}
+.english{font-size:16px;line-height:1.6;margin-top:14px}
+.english ul{margin:4px 0 4px 2px;padding-left:20px}
+.english li{margin:3px 0}
+.english .k{font-weight:800}
+.english .c{font-weight:700;background:#eef2ff;border-radius:6px;padding:0 6px;color:#1e3a8a;white-space:nowrap}
+.english .g{font-size:13px;color:#9a3412;font-weight:700}
+.english .f{font-weight:700;background:#e6f6f4;border-radius:6px;padding:0 6px;color:#115e59}
+.english li.y::marker{content:"✓  ";color:var(--ok)}
+.english li.n::marker{content:"✗  ";color:var(--bad)}
+/* checker */
+.trow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.trow:last-child{border-bottom:0}
+.trow .nm{flex:1}
+.trow .nm b{display:block}
+.trow .nm span{font-size:12.5px;color:var(--muted)}
+.trow select{border:1px solid var(--line);border-radius:9px;padding:6px 8px;background:#fff;font-weight:600}
+.flag{display:flex;align-items:center;gap:10px;padding:8px 0;font-weight:600;cursor:pointer}
+.flag input{width:20px;height:20px}
+.verdict{display:flex;align-items:center;gap:14px;border-radius:14px;padding:14px 16px;margin-top:14px;transition:background .25s}
+.verdict.y{background:var(--okbg)}.verdict.n{background:var(--badbg)}.verdict.x{background:var(--soft)}
+.verdict .ic{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:22px;font-weight:900;flex:none}
+.verdict.y .ic{background:var(--ok)}.verdict.n .ic{background:var(--bad)}.verdict.x .ic{background:#9ca3af}
+.verdict b{font-size:19px;display:block}
+.verdict span{font-size:14px;color:var(--ink2)}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:26px}
+@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
+.how div{font-size:14px;color:var(--ink2)}
+.how b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
+.note{font-size:13px;color:var(--muted);margin-top:22px}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.cur{animation:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Prerequisite sentence <span>→</span> checkable logic</h1>
+  <p class="sub">Give it a course prerequisite as written in the UMD catalog. A small language model (Qwen2.5-Coder, 1.5B, fine-tuned with LoRA) turns it into a formula, and the formula can then answer “can this student take the course?”</p>
+
+  <div class="card">
+    <div class="lab"><span class="n">1</span>Input: a catalog sentence</div>
+    <div class="inwrap">
+      <input id="q" autocomplete="off" spellcheck="false" placeholder="Search a course or words, e.g. CHEM, permission, MATH140…">
+      <div id="sug"></div>
+    </div>
+    <div class="chips"><span style="font-size:13px;color:var(--muted);font-weight:600">Try:</span><span id="ex"></span><button class="chip" id="rnd">🎲 Random</button></div>
+    <div class="sentence" id="sent"></div>
+  </div>
+
+  <div class="out">
+    <div class="card">
+      <div class="lab"><span class="n">2</span>Output: the formula</div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="font-size:13.5px;color:var(--muted);font-weight:600">Parser:</span><div class="seg" id="sys"></div></div>
+      <div class="formula" id="formula"></div>
+      <div id="verdict"></div>
+      <div class="english" id="english"></div>
+    </div>
+    <div class="card">
+      <div class="lab"><span class="n">3</span>Use it: can this student take it?</div>
+      <div id="check"></div>
+      <div id="result"></div>
+    </div>
+  </div>
+
+  <div class="how">
+    <div><b>Why a formula?</b>The sentence is for people. The formula is exact: AND means all of, OR means any of, and every course, grade and permission is a separate piece a program can check.</div>
+    <div><b>The hard part is the language.</b>“A and B; or C” means (A and B) or C. Grades often apply to courses later in the sentence. Permissions are phrased dozens of ways.</div>
+    <div><b>How good is it?</b>On 200 held-out sentences, the fine-tuned model matches the human label 82% of the time (rules: 85%). With the grammar it always writes a valid formula.</div>
+  </div>
+  <p class="note">Offline demo: the model outputs were computed in advance for the 280 held-out catalog sentences (dev and test), so no GPU or internet is needed. “Matches the human label” means logically equivalent, checked with SymPy.</p>
+</main>
+<script>const DATA=/*__DATA__*/null;</script>
+<script>
+{
+"use strict";
+const ROWS=DATA.rows, BY=Object.fromEntries(ROWS.map(r=>[r.id,r])), TITLES=DATA.titles;
+const SYS={lora_cd:"Fine-tuned LLM + grammar",lora:"Fine-tuned LLM",fewshot:"LLM with examples (no training)",rules:"Hand-written rules"};
+const SYSTIP={lora_cd:"LoRA adapter; a grammar blocks any invalid next token, so the output always parses (our main system).",lora:"Same LoRA adapter, decoding freely.",fewshot:"Base model, prompted with the 8 most similar solved examples.",rules:"Regex tokenizer + 24 hand-written rules. No machine learning."};
+const EXAMPLES=[["S0123","grades + “or higher”"],["S0117","“; or” grouping"],["S0099","permission"],["S0014","“concurrently enrolled”"],["S0080","advisor permission"]];
+const GRADES=["D-","D","D+","C-","C","C+","B-","B","B+","A-","A","A+"], RANK=Object.fromEntries(GRADES.map((g,i)=>[g,i]));
+const LABELS={PERMISSION:["DEPT","INSTR"],STANDING:["FRESH","SOPH","JUNIOR","SENIOR","GRAD"],OTHER:["PROGRAM","EXAM","MISC"]};
+const FLAG={"PERMISSION:DEPT":"Department permission","PERMISSION:INSTR":"Instructor permission","STANDING:FRESH":"Freshman standing","STANDING:SOPH":"Sophomore standing","STANDING:JUNIOR":"Junior standing","STANDING:SENIOR":"Senior standing","STANDING:GRAD":"Graduate standing","OTHER:PROGRAM":"Admitted to the program","OTHER:EXAM":"Required exam score","OTHER:MISC":"Other stated condition"};
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+const st={id:"S0123",sys:"lora_cd",t:{courses:{},now:[],flags:[]},timer:null};
+
+/* formula parser (same syntax as src/prereq/dsl.py) */
+function parse(s){
+  if(typeof s!=="string") return null;
+  try{
+    const t=s.trim().match(/[A-Za-z0-9+\-]+|[(),]/g)||[]; let i=0;
+    const take=w=>{ if(i>=t.length) throw 0; const x=t[i++]; if(w!==undefined&&x!==w) throw 0; return x; };
+    const node=()=>{ const name=take(); take("("); let n;
+      if(name==="COURSE"){ const code=take(); if(!/^[A-Z]{4}\d{3}[A-Z]?$/.test(code)) throw 0; let g=null,c=false;
+        while(t[i]===","){ take(","); const x=take(); if(x==="CONC"&&!c) c=true; else if(GRADES.includes(x)&&!g&&!c) g=x; else throw 0; }
+        n={op:"COURSE",code,g,c}; }
+      else if(name==="AND"||name==="OR"){ const a=list(); if(a.length<2) throw 0; n={op:name,args:a}; }
+      else if(name==="NOF"){ const k=+take(); if(!(k>=1)) throw 0; take(","); n={op:"NOF",k,args:list()}; }
+      else if(name==="WILD"){ const d=take(); take(","); const lo=+take(); take(","); const hi=+take(); if(!/^[A-Z]{4}$/.test(d)||!(lo>=100&&hi<=999&&lo<=hi)) throw 0; n={op:"WILD",d,lo,hi}; }
+      else if(LABELS[name]){ const l=take(); if(!LABELS[name].includes(l)) throw 0; n={op:"FLAG",key:`${name}:${l}`}; }
+      else throw 0;
+      take(")"); return n; };
+    const list=()=>{ const a=[node()]; while(t[i]===","){ take(","); a.push(node()); } return a; };
+    const n=node(); if(i!==t.length) throw 0; return n;
+  }catch(e){ return null; }
+}
+const leaves=(n,o=[])=>{ if(n.args) n.args.forEach(a=>leaves(a,o)); else o.push(n); return o; };
+
+/* checker (same rules as src/prereq/executor.py) */
+const courseOk=(n,t)=>{ const g=t.courses[n.code]; return (g in RANK && RANK[g]>=(n.g?RANK[n.g]:0)) || (n.c && t.now.includes(n.code)); };
+const wild=(n,t)=>Object.entries(t.courses).filter(([c,g])=>g in RANK && c.slice(0,4)===n.d && +c.slice(4,7)>=n.lo && +c.slice(4,7)<=n.hi).map(([c])=>c);
+function ev(n,t){
+  if(n.op==="AND") return n.args.every(a=>ev(a,t));
+  if(n.op==="OR") return n.args.some(a=>ev(a,t));
+  if(n.op==="COURSE") return courseOk(n,t);
+  if(n.op==="WILD") return wild(n,t).length>0;
+  if(n.op==="NOF"){ const s=new Set(); let x=0; for(const a of n.args){ if(a.op==="COURSE"){ if(courseOk(a,t)) s.add(a.code); } else if(a.op==="WILD") wild(a,t).forEach(c=>s.add(c)); else x+=ev(a,t)?1:0; } return s.size+x>=n.k; }
+  return t.flags.includes(n.key);
+}
+
+/* formula -> plain English */
+function english(n,t,top){
+  const mark = t ? (ev(n,t)?' class="y"':' class="n"') : "";
+  if(!n.args){
+    let s;
+    if(n.op==="COURSE") s=`<span class="c" title="${esc(TITLES[n.code]||"")}">${n.code}</span>${n.g?` <span class="g">with ${n.g} or better</span>`:""}${n.c?" (or taking it at the same time)":""}`;
+    else if(n.op==="WILD") s=`any <span class="c">${n.d}</span> course numbered ${n.lo}${n.hi>=999?" or higher":`–${n.hi}`}`;
+    else s=`<span class="f">${esc(FLAG[n.key]||n.key)}</span>`;
+    return top?`<div>You need ${s}.</div>`:`<li${mark}>${s}</li>`;
+  }
+  const head = n.op==="AND"?"<span class='k'>all</span> of these":n.op==="OR"?"<span class='k'>one</span> of these":`<span class='k'>at least ${n.k}</span> of these`;
+  const body=`<ul>${n.args.map(a=>english(a,t,false)).join("")}</ul>`;
+  return top?`<div>You need ${head}:</div>${body}`:`<li${mark}>${head}:${body}</li>`;
+}
+
+/* rendering */
+function fmt(s){ return esc(s).replace(/\b(AND|OR|NOF|COURSE|WILD|PERMISSION|STANDING|OTHER)(?=\()/g,'<span class="op">$1</span>').replace(/\b([A-Z]{4}\d{3}[A-Z]?)\b/g,'<span class="cd">$1</span>'); }
+function typeOut(text){
+  clearInterval(st.timer); const el=$("#formula"); let i=0;
+  if(typeof text!=="string"){ el.innerHTML='<span style="color:#94a3b8">(no output)</span>'; return; }
+  const step=Math.max(2,Math.ceil(text.length/45));
+  st.timer=setInterval(()=>{ i=Math.min(text.length,i+step); el.innerHTML=fmt(text.slice(0,i))+(i<text.length?'<span class="cur"></span>':""); if(i>=text.length) clearInterval(st.timer); },22);
+}
+function drawSys(){
+  $("#sys").innerHTML=Object.entries(SYS).map(([k,n])=>`<button data-k="${k}" title="${SYSTIP[k]}" class="${st.sys===k?"on":""}">${n}</button>`).join("");
+}
+function drawOutput(animate){
+  const r=BY[st.id], e=r.sys[st.sys], n=parse(e.pred);
+  if(animate) typeOut(e.pred); else $("#formula").innerHTML=fmt(e.pred||"");
+  const vt={eq:"✓ Matches the human label",neq:"✗ Means something different from the human label",invalid:"⚠ Not a valid formula"}[e.v]||"";
+  $("#verdict").innerHTML=`<span class="badge ${e.v}">${vt}</span>${e.v!=="eq"?`<details><summary>Show the human label</summary><div class="gold">${esc(r.gold)}</div></details>`:""}`;
+  $("#english").innerHTML = n ? `<div class="lab" style="margin-top:16px">In plain English</div>${english(n,st.t,true)}` : `<p style="color:var(--muted);font-size:14px">This output is not a valid formula, so it cannot be read or checked. Switch to “LLM + grammar”, which always produces a valid one.</p>`;
+}
+function drawCheck(){
+  const r=BY[st.id], n=parse(r.sys[st.sys].pred)||parse(r.gold);
+  const codes=new Set(), wilds=[], flags=new Set(); // in the order they appear
+  for(const f of [r.gold, r.sys[st.sys].pred]){ const p=parse(f); if(!p) continue;
+    for(const l of leaves(p)){ if(l.op==="COURSE") codes.add(l.code); else if(l.op==="WILD"){ if(!wilds.some(w=>w.d===l.d&&w.lo===l.lo)) wilds.push(l);} else flags.add(l.key); } }
+  const opt=(code)=>{ const cur=st.t.now.includes(code)?"now":(st.t.courses[code]||"");
+    return `<select data-code="${code}">${[["","not taken"],["A","passed, A"],["B","passed, B"],["C","passed, C"],["C-","passed, C-"],["D","passed, D"],["F","failed"],["now","taking it now"]].map(([v,l])=>`<option value="${v}" ${v===cur?"selected":""}>${l}</option>`).join("")}</select>`; };
+  $("#check").innerHTML = `<div style="font-size:14px;color:var(--ink2);margin-bottom:6px">Set what the student has done. The answer at the bottom uses the formula on the left.</div>
+    <div style="display:flex;gap:8px;margin-bottom:4px"><button class="chip" id="allP">Passed everything</button><button class="chip" id="reset">Reset</button></div>`
+    + [...codes].map(c=>`<div class="trow"><div class="nm"><b>${c}</b><span>${esc(TITLES[c]||"")}</span></div>${opt(c)}</div>`).join("")
+    + wilds.map(w=>{ const code=`${w.d}${w.lo}W`; return `<div class="trow"><div class="nm"><b>Any ${w.d} ${w.lo}${w.hi>=999?"+":"–"+w.hi}</b><span>a course in that range</span></div>${opt(code)}</div>`; }).join("")
+    + [...flags].map(f=>`<label class="flag"><input type="checkbox" data-flag="${f}" ${st.t.flags.includes(f)?"checked":""}>${esc(FLAG[f]||f)}</label>`).join("");
+  $("#allP").onclick=()=>{ st.t={courses:Object.fromEntries([...codes].map(c=>[c,"A"]).concat(wilds.map(w=>[`${w.d}${w.lo}W`,"A"]))),now:[],flags:[...flags]}; drawOutput(false); drawCheck(); };
+  $("#reset").onclick=()=>{ st.t={courses:{},now:[],flags:[]}; drawOutput(false); drawCheck(); };
+  drawResult();
+}
+function drawResult(){
+  const r=BY[st.id], n=parse(r.sys[st.sys].pred);
+  if(!n){ $("#result").innerHTML=`<div class="verdict x"><div class="ic">?</div><div><b>Can't decide</b><span>The output isn't a valid formula.</span></div></div>`; return; }
+  const ok=ev(n,st.t);
+  let missing="";
+  if(!ok){ const parts = n.op==="AND"? n.args.filter(a=>!ev(a,st.t)) : [n];
+    missing = `Still missing: ${parts.map(p=>p.args?(p.op==="OR"?"one of "+leaves(p).map(l=>l.code||l.d||FLAG[l.key]).join(" / "):"a group of requirements"):(p.code||(p.d?`any ${p.d} ${p.lo}+`:FLAG[p.key]))).join("; ")}.`; }
+  $("#result").innerHTML=`<div class="verdict ${ok?"y":"n"}"><div class="ic">${ok?"✓":"✗"}</div><div><b>${ok?"Yes, eligible to register":"Not yet"}</b><span>${ok?"Every requirement in the formula is met.":esc(missing)}</span></div></div>`;
+}
+function load(id, animate=true){
+  st.id=id; st.t={courses:{},now:[],flags:[]};
+  const r=BY[id]; $("#q").value="";
+  $("#sent").innerHTML=`“${esc(r.text)}”<small>${r.course}${TITLES[r.course]?" · "+esc(TITLES[r.course]):""} · prerequisite from the UMD catalog</small>`;
+  drawOutput(animate); drawCheck();
+}
+/* events */
+$("#sys").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; st.sys=b.dataset.k; drawSys(); drawOutput(true); drawCheck(); });
+$("#check").addEventListener("change",e=>{
+  const s=e.target.closest("select"); const c=e.target.closest("input[data-flag]");
+  if(s){ const code=s.dataset.code, v=s.value; delete st.t.courses[code]; st.t.now=st.t.now.filter(x=>x!==code); if(v==="now") st.t.now.push(code); else if(v) st.t.courses[code]=v; }
+  if(c){ const f=c.dataset.flag; st.t.flags=c.checked?[...st.t.flags,f]:st.t.flags.filter(x=>x!==f); }
+  drawOutput(false); drawResult();
+});
+let hl=0, hits=[];
+function suggest(){
+  const q=$("#q").value.trim().toLowerCase(); const box=$("#sug");
+  if(!q){ box.classList.remove("on"); return; }
+  hits=ROWS.filter(r=>r.id.toLowerCase()===q||r.text.toLowerCase().includes(q)||r.course.toLowerCase().includes(q)).slice(0,30); hl=0;
+  box.innerHTML = hits.length ? hits.map((r,i)=>`<div data-id="${r.id}" class="${i===hl?"hl":""}"><b>${r.course}</b>${esc(r.text.length>120?r.text.slice(0,120)+"…":r.text)}</div>`).join("")
+    : `<div style="cursor:default;color:var(--muted)">No match. This offline demo has model outputs for 280 catalog sentences; try a department code like CHEM or a word like “permission”.</div>`;
+  box.classList.add("on");
+}
+$("#q").addEventListener("input",suggest);
+$("#q").addEventListener("keydown",e=>{
+  const box=$("#sug"); const items=[...box.querySelectorAll("[data-id]")];
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); if(!items.length) return; hl=(hl+(e.key==="ArrowDown"?1:-1)+items.length)%items.length; items.forEach((d,i)=>d.classList.toggle("hl",i===hl)); items[hl].scrollIntoView({block:"nearest"}); }
+  else if(e.key==="Enter"&&items[hl]){ box.classList.remove("on"); load(items[hl].dataset.id); }
+  else if(e.key==="Escape") box.classList.remove("on");
+});
+$("#sug").addEventListener("click",e=>{ const d=e.target.closest("[data-id]"); if(d){ $("#sug").classList.remove("on"); load(d.dataset.id); } });
+document.addEventListener("click",e=>{ if(!e.target.closest(".inwrap")) $("#sug").classList.remove("on"); });
+$("#ex").innerHTML=EXAMPLES.map(([id,l])=>`<button class="chip" data-id="${id}">${l}</button> `).join("");
+$("#ex").addEventListener("click",e=>{ const b=e.target.closest("[data-id]"); if(b) load(b.dataset.id); });
+$("#rnd").addEventListener("click",()=>{ const pool=ROWS.filter(r=>r.text.length>40&&r.text.length<180); load(pool[Math.floor(Math.random()*pool.length)].id); });
+drawSys(); load(st.id);
+}
+</script>
+</body>
+</html>

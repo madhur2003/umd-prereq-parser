@@ -5,6 +5,14 @@ real model outputs. Double-click it to open: no install, no server, no GPU, no n
 Streamlit demo (`docs/demo.md`) stays as it is; this page is for explaining *how* the systems
 read a sentence and *where* they differ.
 
+## The simple version (`app/nlp_demo/simple.html`)
+
+One screen, input to output: pick or search a catalog sentence, see the formula the model
+wrote (with a switch between fine-tuned LLM + grammar, fine-tuned LLM, few-shot and rules),
+the same rule in plain English, and an eligibility check you set by choosing grades. Built by
+the same script from the same data. Use this one for a quick live demo; use `index.html` for
+the full walkthrough.
+
 ## Run it
 
 ```
