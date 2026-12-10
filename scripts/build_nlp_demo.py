@@ -37,6 +37,9 @@ OUT = ROOT / "app/nlp_demo/index.html"
 TEMPLATE = ROOT / "app/nlp_demo/template.html"
 SIMPLE_OUT = ROOT / "app/nlp_demo/simple.html"
 SIMPLE_TEMPLATE = ROOT / "app/nlp_demo/simple_template.html"
+# The first version of the student page, kept as a backup with the same data.
+CLASSIC_OUT = ROOT / "app/nlp_demo/simple_classic.html"
+CLASSIC_TEMPLATE = ROOT / "app/nlp_demo/simple_classic_template.html"
 M = "qwen2.5-coder-1.5b"
 
 # key -> (prediction file stem without split, display name)
@@ -252,9 +255,10 @@ def main():
         "credits": credits,
     }  # fmt: skip
     blob = json.dumps(simple, separators=(",", ":"), ensure_ascii=False).replace("</", "<\\/")
-    html = SIMPLE_TEMPLATE.read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
-    SIMPLE_OUT.write_text(html, encoding="utf-8")
-    print(f"wrote {SIMPLE_OUT.relative_to(ROOT)} ({len(html) / 1e6:.2f} MB)", file=sys.stderr)
+    for template, out in ((SIMPLE_TEMPLATE, SIMPLE_OUT), (CLASSIC_TEMPLATE, CLASSIC_OUT)):
+        html = template.read_text(encoding="utf-8").replace("/*__DATA__*/null", blob)
+        out.write_text(html, encoding="utf-8")
+        print(f"wrote {out.relative_to(ROOT)} ({len(html) / 1e6:.2f} MB)", file=sys.stderr)
 
 
 if __name__ == "__main__":
