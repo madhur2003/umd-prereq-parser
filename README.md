@@ -12,6 +12,7 @@ Pinned in #general. Fill these in once the places exist.
 | --- | --- |
 | Repo | https://github.com/madhur2003/umd-prereq-parser |
 | Live demo | https://umd-prereq-parser-pfmtdpwbmnutuftrsdurfv.streamlit.app/?src=model |
+| Student demo (static page, offline) | https://madhur2003.github.io/umd-prereq-parser/ |
 | Shared Drive folder `umd-prereq-shared` (`raw/`, `adapters/`, `report/`) | https://drive.google.com/drive/folders/1PmsPnoOjQ6JJHtBnX9Hv1RzA5bdDD6VV |
 | Discord | `<invite URL>` |
 | Handoff doc | `<Docs URL>` |
