@@ -18,7 +18,7 @@ Method sections are due Sunday, Dec 6. The full draft is due Tuesday, Dec 8, and
 | 7 | Evaluation | 0.50 | Madhur | Equivalence, transcript agreement, code precision and recall, intervals, and how timeouts are counted. |
 | 8 | Results | 1.10 | Madhur | The main table, the learning curve, buckets, held-out departments. |
 | 9 | Error analysis | 0.70 | Madhur | The error taxonomy with counts and one example each. |
-| 10 | Demo | 0.20 | Kshitij | What the app does offline, with one screenshot. |
+| 10 | Demo | 0.20 | Kshitij | What the demo page does offline, with its link. |
 | 11 | Conclusion and limits | 0.30 | Madhur | What we showed, what we did not, what we would do next. |
 | | Total | 8.00 | | |
 
@@ -35,7 +35,6 @@ References and the appendix do not count against the budget. The appendix holds 
 | Figure 2: learning curve, equivalence against training size | Madhur | `experiments/results/` |
 | Table 4: results by bucket and by held-out department | Madhur | `experiments/results/` |
 | Table 5: error taxonomy with counts | Madhur | `docs/error_taxonomy.md` |
-| Figure 3: demo screenshot | Kshitij | `app/demo.py` |
 
 ## Rules for everyone writing a section
 
